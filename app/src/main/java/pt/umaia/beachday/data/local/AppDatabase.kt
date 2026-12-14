@@ -15,7 +15,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CacheMar::class,
         PerfilUtilizador::class
     ],
-    version = 2,
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -45,6 +45,30 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // Versão 4: pontos que cada condição tira nos perfis (todos começam em 3).
+        // A versão 3 só existiu em testes, por isso é apagada em vez de migrada.
+        private val MIGRACAO_2_4 = object : Migration(2, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                listOf(
+                    "pontosTemperatura", "pontosChuva", "pontosVento",
+                    "pontosMar", "pontosAgua"
+                ).forEach { coluna ->
+                    db.execSQL("ALTER TABLE `PerfilUtilizador` ADD COLUMN `$coluna` INTEGER NOT NULL DEFAULT 3")
+                }
+            }
+        }
+
+        // Versão 5: tipo de praia e ícone de cada perfil.
+        // Os perfis que pediam ondas passam a ser "só praias de mar".
+        private val MIGRACAO_4_5 = object : Migration(4, 5) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `PerfilUtilizador` ADD COLUMN `tipoPraia` TEXT NOT NULL DEFAULT 'todas'")
+                db.execSQL("ALTER TABLE `PerfilUtilizador` ADD COLUMN `icone` TEXT NOT NULL DEFAULT 'ondas'")
+                db.execSQL("UPDATE `PerfilUtilizador` SET `tipoPraia` = 'mar' WHERE `marMinimo` IS NOT NULL")
+                db.execSQL("UPDATE `PerfilUtilizador` SET `marMinimo` = NULL")
+            }
+        }
+
         fun obter(context: Context): AppDatabase =
             instancia ?: synchronized(this) {
                 instancia ?: Room.databaseBuilder(
@@ -52,7 +76,8 @@ abstract class AppDatabase : RoomDatabase() {
                     AppDatabase::class.java,
                     "beachday.db"
                 )
-                    .addMigrations(MIGRACAO_1_2)
+                    .addMigrations(MIGRACAO_1_2, MIGRACAO_2_4, MIGRACAO_4_5)
+                    .fallbackToDestructiveMigrationFrom(true, 3)
                     .build()
                     .also { instancia = it }
             }

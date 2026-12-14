@@ -1,5 +1,6 @@
 package pt.umaia.beachday.data.local
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
@@ -67,7 +68,18 @@ data class PerfilUtilizador(
     val temperaturaMinima: Double = 25.0,
     val chuvaMaxima: Double = 15.0,
     val ventoMaximo: Int = 2,
+    // Já não é usado (era o "Quero ondas"). Fica só para não mudar a tabela.
     val marMinimo: Double? = null,
     val marMaximo: Double = 1.5,
-    val aguaMinima: Double = 20.0
+    val aguaMinima: Double = 20.0,
+    // Pontos que a praia perde quando falha cada condição (0 a 10)
+    @ColumnInfo(defaultValue = "3") val pontosTemperatura: Int = 3,
+    @ColumnInfo(defaultValue = "3") val pontosChuva: Int = 3,
+    @ColumnInfo(defaultValue = "3") val pontosVento: Int = 3,
+    @ColumnInfo(defaultValue = "3") val pontosMar: Int = 3,
+    @ColumnInfo(defaultValue = "3") val pontosAgua: Int = 3,
+    // Que praias entram neste perfil: "todas", "mar" ou "fluvial"
+    @ColumnInfo(defaultValue = "'todas'") val tipoPraia: String = "todas",
+    // Ícone escolhido para o perfil (ver IconesPerfil.kt)
+    @ColumnInfo(defaultValue = "'ondas'") val icone: String = "ondas"
 )

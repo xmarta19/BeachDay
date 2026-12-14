@@ -1,5 +1,8 @@
 package pt.umaia.beachday.data.conta
 
+import pt.umaia.beachday.domain.ICONE_PREDEFINIDO
+import pt.umaia.beachday.domain.TIPO_PRAIA_MAR
+import pt.umaia.beachday.domain.TIPO_PRAIA_TODAS
 import android.content.Context
 import android.util.Log
 import androidx.core.content.edit
@@ -261,11 +264,19 @@ class Sincronizacao(context: Context) {
                             ?: base.chuvaMaxima,
                         ventoMaximo = (mapa["ventoMaximo"] as? Number)?.toInt()
                             ?: base.ventoMaximo,
-                        marMinimo = (mapa["marMinimo"] as? Number)?.toDouble(),
                         marMaximo = (mapa["marMaximo"] as? Number)?.toDouble()
                             ?: base.marMaximo,
                         aguaMinima = (mapa["aguaMinima"] as? Number)?.toDouble()
-                            ?: base.aguaMinima
+                            ?: base.aguaMinima,
+                        pontosTemperatura = (mapa["pontosTemperatura"] as? Number)?.toInt() ?: 3,
+                        pontosChuva = (mapa["pontosChuva"] as? Number)?.toInt() ?: 3,
+                        pontosVento = (mapa["pontosVento"] as? Number)?.toInt() ?: 3,
+                        pontosMar = (mapa["pontosMar"] as? Number)?.toInt() ?: 3,
+                        pontosAgua = (mapa["pontosAgua"] as? Number)?.toInt() ?: 3,
+                        // Cópias antigas: um perfil que pedia ondas passa a ser "só mar"
+                        tipoPraia = mapa["tipoPraia"] as? String
+                            ?: if (mapa["marMinimo"] != null) TIPO_PRAIA_MAR else TIPO_PRAIA_TODAS,
+                        icone = mapa["icone"] as? String ?: ICONE_PREDEFINIDO
                     )
                 )
             }
@@ -293,9 +304,15 @@ class Sincronizacao(context: Context) {
                     "temperaturaMinima" to it.temperaturaMinima,
                     "chuvaMaxima" to it.chuvaMaxima,
                     "ventoMaximo" to it.ventoMaximo,
-                    "marMinimo" to it.marMinimo,
                     "marMaximo" to it.marMaximo,
-                    "aguaMinima" to it.aguaMinima
+                    "aguaMinima" to it.aguaMinima,
+                    "pontosTemperatura" to it.pontosTemperatura,
+                    "pontosChuva" to it.pontosChuva,
+                    "pontosVento" to it.pontosVento,
+                    "pontosMar" to it.pontosMar,
+                    "pontosAgua" to it.pontosAgua,
+                    "tipoPraia" to it.tipoPraia,
+                    "icone" to it.icone
                 )
             },
             "atualizadoEm" to System.currentTimeMillis()

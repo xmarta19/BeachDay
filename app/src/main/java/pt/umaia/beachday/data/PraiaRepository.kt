@@ -23,7 +23,8 @@ import pt.umaia.beachday.domain.PraiaRanking
 import pt.umaia.beachday.domain.avaliar
 import pt.umaia.beachday.domain.calcularNota
 import pt.umaia.beachday.domain.orientacaoPraia
-import pt.umaia.beachday.domain.perfilPrecisaDeMar
+import pt.umaia.beachday.domain.perfilAceitaPraia
+import pt.umaia.beachday.domain.tipoPraiaDoPerfil
 import pt.umaia.beachday.domain.relacaoVento
 
 private const val VALIDADE_DADOS = 30 * 60 * 1000L
@@ -132,12 +133,13 @@ class PraiaRepository(
         dao.marDoDia(dia)
     ) { praias, tempo, mar ->
         val filtradas = praias.filter { praia ->
-            val tipoCerto = when (tipo) {
+            // Se o perfil já escolhe o tipo de praia, o filtro da lista não conta
+            val tipoCerto = tipoPraiaDoPerfil(perfil) != null || when (tipo) {
                 "Costeiras" -> praia.tipo != "fluvial"
                 "Fluviais" -> praia.tipo == "fluvial"
                 else -> true
             }
-            val perfilCerto = !perfilPrecisaDeMar(perfil) || praia.tipo != "fluvial"
+            val perfilCerto = perfilAceitaPraia(perfil, praia)
             tipoCerto && perfilCerto
         }
         ordenarPorNota(filtradas, tempo, mar, perfil)

@@ -16,8 +16,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -97,6 +99,10 @@ fun BeachDayApp() {
 
     val distanciaMinima = with(LocalDensity.current) { 80.dp.toPx() }
 
+    // Enquanto um perfil está a ser editado, deslizar não muda de separador
+    // (senão perdiam-se as alterações e as barras do editor também se arrastam para os lados)
+    var aEditarPerfil by remember { mutableStateOf(false) }
+
     // Mensagens da conta ("Sessão iniciada como...") aparecem numa barra no fundo
     // quando o painel e a folha já estão fechados.
     // A barra corre num escopo próprio: limpar a mensagem não a pode cancelar.
@@ -135,8 +141,8 @@ fun BeachDayApp() {
             startDestination = rotaInicial,
             modifier = Modifier
                 .padding(innerPadding)
-                .pointerInput(rotaAtual) {
-                    if (rotaAtual !in rotasComDeslizar) return@pointerInput
+                .pointerInput(rotaAtual, aEditarPerfil) {
+                    if (rotaAtual !in rotasComDeslizar || aEditarPerfil) return@pointerInput
                     var deslocamento = 0f
                     detectHorizontalDragGestures(
                         onDragStart = { deslocamento = 0f },
@@ -217,7 +223,8 @@ fun BeachDayApp() {
             composable("perfil") {
                 PerfilScreen(
                     onAbrirConta = abrirConta,
-                    viewModel = praiasViewModel
+                    viewModel = praiasViewModel,
+                    onAEditar = { aEditarPerfil = it }
                 )
             }
 

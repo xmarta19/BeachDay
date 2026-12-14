@@ -45,7 +45,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import pt.umaia.beachday.domain.NOME_PERFIL_PREDEFINIDO
-import pt.umaia.beachday.domain.perfilPrecisaDeMar
+import pt.umaia.beachday.domain.TIPO_PRAIA_MAR
+import pt.umaia.beachday.domain.tipoPraiaDoPerfil
 import pt.umaia.beachday.ui.comum.AvatarConta
 import pt.umaia.beachday.ui.comum.Aviso
 import pt.umaia.beachday.ui.comum.BotaoAtualizar
@@ -90,7 +91,7 @@ fun ListaPraiasScreen(
     val botaoBloqueado by viewModel.botaoBloqueado.collectAsState()
     val erro by viewModel.erroAtualizacao.collectAsState()
     val nomePerfil = perfil?.nome ?: NOME_PERFIL_PREDEFINIDO
-    val soCosteiras = perfilPrecisaDeMar(perfil)
+    val tipoDoPerfil = tipoPraiaDoPerfil(perfil)
     val cores = BeachDay.cores
 
     val semDados = ultimaAtualizacao == null && !aAtualizar && (erro != null || !temRede)
@@ -139,7 +140,7 @@ fun ListaPraiasScreen(
                 onMudar = { viewModel.pesquisa.value = it }
             )
 
-            if (!soCosteiras) {
+            if (tipoDoPerfil == null) {
                 Segmentado(
                     opcoes = nomesTipos,
                     escolhida = tipos.indexOf(tipo).coerceAtLeast(0),
@@ -189,8 +190,10 @@ fun ListaPraiasScreen(
             item {
                 Text(
                     text = when {
-                        soCosteiras ->
-                            "Perfil $nomePerfil: só praias costeiras, porque pede ondas."
+                        tipoDoPerfil == TIPO_PRAIA_MAR ->
+                            "Perfil $nomePerfil: só praias de mar."
+                        tipoDoPerfil != null ->
+                            "Perfil $nomePerfil: só praias fluviais."
                         tipo == "Costeiras" ->
                             "Perfil $nomePerfil. Praias com os mesmos dados do IPMA têm a mesma nota."
                         else ->

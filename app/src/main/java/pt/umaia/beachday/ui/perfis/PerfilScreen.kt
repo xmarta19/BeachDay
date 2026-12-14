@@ -1,7 +1,9 @@
 package pt.umaia.beachday.ui.perfis
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -10,30 +12,42 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material.icons.outlined.Air
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
-import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.outlined.Remove
+import androidx.compose.material.icons.outlined.Thermostat
+import androidx.compose.material.icons.outlined.Umbrella
+import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Slider
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -42,44 +56,76 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
 import java.util.Locale
 import kotlin.math.roundToInt
 import pt.umaia.beachday.data.local.PerfilUtilizador
 import pt.umaia.beachday.domain.NOME_PERFIL_PREDEFINIDO
+import pt.umaia.beachday.domain.PONTOS_MAXIMOS
+import pt.umaia.beachday.domain.TIPO_PRAIA_FLUVIAL
+import pt.umaia.beachday.domain.TIPO_PRAIA_MAR
+import pt.umaia.beachday.domain.TIPO_PRAIA_TODAS
 import pt.umaia.beachday.domain.descricaoVento
 import pt.umaia.beachday.ui.comum.BotaoPrincipal
 import pt.umaia.beachday.ui.comum.BotaoRedondo
-import pt.umaia.beachday.ui.comum.BotaoSecundario
 import pt.umaia.beachday.ui.comum.BotaoTracejado
 import pt.umaia.beachday.ui.comum.CabecalhoTitulo
-import pt.umaia.beachday.ui.comum.Cartao
 import pt.umaia.beachday.ui.comum.EcraBeachDay
 import pt.umaia.beachday.ui.comum.Etiqueta
 import pt.umaia.beachday.ui.comum.PaddingFolha
+import pt.umaia.beachday.ui.comum.Segmentado
 import pt.umaia.beachday.ui.praias.PraiasViewModel
 import pt.umaia.beachday.ui.theme.BeachDay
+import pt.umaia.beachday.ui.theme.CorAgua
+import pt.umaia.beachday.ui.theme.CorChuva
+import pt.umaia.beachday.ui.theme.CorEstrela
+import pt.umaia.beachday.ui.theme.CorMar
+import pt.umaia.beachday.ui.theme.CorTemperatura
+import pt.umaia.beachday.ui.theme.CorVento
+import pt.umaia.beachday.ui.theme.EstiloNumero
 import pt.umaia.beachday.ui.theme.NotaBoa
+import pt.umaia.beachday.ui.theme.NotaMedia
+import pt.umaia.beachday.ui.theme.SpaceGrotesk
 
 private val etiquetasPredefinido = listOf(
-    "25 °C ou mais", "Chuva até 15%", "Vento até moderado", "Mar até 1,5 m", "Água 20 °C+"
+    "25 °C ou mais", "Chuva até 15%", "Vento até moderado", "Ondas até 1,5 m", "Água 20 °C+"
 )
+
+// Opções do seletor de tipo de praia, pela mesma ordem
+private val TIPOS_PRAIA = listOf(TIPO_PRAIA_TODAS, TIPO_PRAIA_MAR, TIPO_PRAIA_FLUVIAL)
+private val NOMES_TIPOS_PRAIA = listOf("Todas", "Mar", "Fluviais")
 
 @Composable
 fun PerfilScreen(
     onAbrirConta: () -> Unit,
     viewModel: PraiasViewModel,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onAEditar: (Boolean) -> Unit = {}
 ) {
     val perfis by viewModel.perfis.collectAsState()
     val idPerfil by viewModel.idPerfil.collectAsState()
 
     var aEditar by remember { mutableStateOf<PerfilUtilizador?>(null) }
     var aApagar by remember { mutableStateOf<PerfilUtilizador?>(null) }
+
+    // Avisa a app quando o editor abre ou fecha (para bloquear o deslizar entre separadores)
+    val editando = aEditar != null
+    DisposableEffect(editando) {
+        onAEditar(editando)
+        onDispose { onAEditar(false) }
+    }
 
     val editado = aEditar
     if (editado != null) {
@@ -119,17 +165,20 @@ fun PerfilScreen(
                 subtitulo = if (predefinidoEscolhido) "Predefinido · em uso" else "Predefinido",
                 etiquetas = etiquetasPredefinido.map { it to false },
                 icone = Icons.Outlined.WbSunny,
+                corIcone = CorEstrela,
                 escolhido = predefinidoEscolhido,
                 onEscolher = { viewModel.escolherPerfil(0) }
             )
 
             perfis.forEach { perfil ->
                 val escolhido = perfil.id == idPerfil
+                val icone = iconePerfil(perfil.icone)
                 CartaoPerfil(
                     nome = perfil.nome,
                     subtitulo = if (escolhido) "Criado por ti · em uso" else "Criado por ti",
                     etiquetas = etiquetas(perfil),
-                    icone = if (perfil.marMinimo != null) Icons.Outlined.Waves else Icons.Outlined.Tune,
+                    icone = icone.icone,
+                    corIcone = icone.cor,
                     escolhido = escolhido,
                     onEscolher = { viewModel.escolherPerfil(perfil.id) },
                     onEditar = { aEditar = perfil },
@@ -178,6 +227,7 @@ private fun CartaoPerfil(
     subtitulo: String,
     etiquetas: List<Pair<String, Boolean>>,
     icone: ImageVector,
+    corIcone: Color,
     escolhido: Boolean,
     onEscolher: () -> Unit,
     onEditar: (() -> Unit)? = null,
@@ -211,14 +261,14 @@ private fun CartaoPerfil(
                     .clip(RoundedCornerShape(14.dp))
                     .then(
                         if (escolhido) Modifier.background(Brush.linearGradient(NotaBoa))
-                        else Modifier.background(cores.azul.copy(alpha = 0.14f))
+                        else Modifier.background(corIcone.copy(alpha = 0.16f))
                     ),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
                     imageVector = icone,
                     contentDescription = null,
-                    tint = if (escolhido) Color.White else cores.azul,
+                    tint = if (escolhido) Color.White else corIcone,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -263,6 +313,24 @@ private fun CartaoPerfil(
     }
 }
 
+/** Uma condição do perfil, como aparece no editor. */
+private class CondicaoEditor(
+    val id: String,
+    val nome: String,
+    val icone: ImageVector,
+    val cor: Color,
+    val intervalo: ClosedFloatingPointRange<Float>,
+    val passos: Int,
+    val valor: Float,
+    val texto: String,
+    val textoMinimo: String,
+    val textoMaximo: String,
+    val pontos: Int,
+    val mudarValor: (Float) -> Unit,
+    val mudarPontos: (Int) -> Unit
+)
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun EditorPerfil(
     inicial: PerfilUtilizador,
@@ -271,179 +339,520 @@ private fun EditorPerfil(
     modifier: Modifier = Modifier
 ) {
     var perfil by remember { mutableStateOf(inicial) }
+    var aberta by remember { mutableStateOf<String?>("temp") }
+    var escolherIcone by remember { mutableStateOf(false) }
+    var verAjuda by remember { mutableStateOf(false) }
     val cores = BeachDay.cores
+    val icone = iconePerfil(perfil.icone)
+
+    // O botão "voltar" do telemóvel fecha o editor em vez de sair do separador
+    BackHandler(onBack = onCancelar)
+
+    fun pontos(valor: Int) = valor.coerceIn(0, PONTOS_MAXIMOS)
+
+    val condicoes = buildList {
+        add(
+            CondicaoEditor(
+                id = "temp", nome = "Temperatura do ar", icone = Icons.Outlined.Thermostat, cor = CorTemperatura,
+                intervalo = 15f..32f, passos = 16, valor = perfil.temperaturaMinima.toFloat(),
+                texto = "${perfil.temperaturaMinima.roundToInt()} °C ou mais",
+                textoMinimo = "15 °C", textoMaximo = "32 °C",
+                pontos = perfil.pontosTemperatura,
+                mudarValor = { perfil = perfil.copy(temperaturaMinima = it.roundToInt().toDouble()) },
+                mudarPontos = { perfil = perfil.copy(pontosTemperatura = pontos(it)) }
+            )
+        )
+        add(
+            CondicaoEditor(
+                id = "chuva", nome = "Chuva", icone = Icons.Outlined.Umbrella, cor = CorChuva,
+                intervalo = 0f..100f, passos = 19, valor = perfil.chuvaMaxima.toFloat(),
+                texto = "Até ${perfil.chuvaMaxima.roundToInt()}%",
+                textoMinimo = "0%", textoMaximo = "100%",
+                pontos = perfil.pontosChuva,
+                mudarValor = { perfil = perfil.copy(chuvaMaxima = (it / 5).roundToInt() * 5.0) },
+                mudarPontos = { perfil = perfil.copy(pontosChuva = pontos(it)) }
+            )
+        )
+        add(
+            CondicaoEditor(
+                id = "vento", nome = "Vento", icone = Icons.Outlined.Air, cor = CorVento,
+                intervalo = 1f..4f, passos = 2, valor = perfil.ventoMaximo.toFloat(),
+                texto = "Até ${descricaoVento(perfil.ventoMaximo).lowercase()}",
+                textoMinimo = descricaoVento(1), textoMaximo = descricaoVento(4),
+                pontos = perfil.pontosVento,
+                mudarValor = { perfil = perfil.copy(ventoMaximo = it.roundToInt()) },
+                mudarPontos = { perfil = perfil.copy(pontosVento = pontos(it)) }
+            )
+        )
+        // As praias fluviais não têm ondas
+        if (perfil.tipoPraia != TIPO_PRAIA_FLUVIAL) {
+            add(
+                CondicaoEditor(
+                    id = "mar", nome = "Altura das ondas", icone = Icons.Outlined.Waves, cor = CorMar,
+                    intervalo = 0.5f..5f, passos = 8, valor = perfil.marMaximo.toFloat(),
+                    texto = "Até ${decimal(perfil.marMaximo)} m",
+                    textoMinimo = "0,5 m", textoMaximo = "5,0 m",
+                    pontos = perfil.pontosMar,
+                    mudarValor = { perfil = perfil.copy(marMaximo = (it * 2).roundToInt() / 2.0) },
+                    mudarPontos = { perfil = perfil.copy(pontosMar = pontos(it)) }
+                )
+            )
+        }
+        add(
+            CondicaoEditor(
+                id = "agua", nome = "Temperatura da água", icone = Icons.Outlined.WaterDrop, cor = CorAgua,
+                intervalo = 10f..24f, passos = 13, valor = perfil.aguaMinima.toFloat(),
+                texto = "${perfil.aguaMinima.roundToInt()} °C ou mais",
+                textoMinimo = "10 °C", textoMaximo = "24 °C",
+                pontos = perfil.pontosAgua,
+                mudarValor = { perfil = perfil.copy(aguaMinima = it.roundToInt().toDouble()) },
+                mudarPontos = { perfil = perfil.copy(pontosAgua = pontos(it)) }
+            )
+        )
+    }
 
     EcraBeachDay(
         modifier = modifier,
         cabecalho = {
             Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 BotaoRedondo(Icons.AutoMirrored.Outlined.ArrowBack, "Cancelar", onCancelar)
-                Column {
+                BotaoRedondo(Icons.AutoMirrored.Outlined.HelpOutline, "Como funciona a nota", { verAjuda = true })
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp)
+            ) {
+                Box(Modifier.size(56.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(RoundedCornerShape(18.dp))
+                            .background(icone.cor.copy(alpha = 0.22f))
+                            .clickable(onClickLabel = "Escolher ícone", role = Role.Button) { escolherIcone = true },
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = icone.icone,
+                            contentDescription = "Ícone do perfil: ${icone.nome}",
+                            tint = icone.cor,
+                            modifier = Modifier.size(28.dp)
+                        )
+                    }
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .offset(x = 4.dp, y = 4.dp)
+                            .size(20.dp)
+                            .clip(CircleShape)
+                            .background(cores.topoTexto),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(Icons.Outlined.Edit, contentDescription = null, tint = cores.topo, modifier = Modifier.size(12.dp))
+                    }
+                }
+                Column(Modifier.weight(1f)) {
                     Text(
                         text = if (inicial.id == 0) "Novo perfil" else "Editar perfil",
-                        style = MaterialTheme.typography.titleLarge
-                    )
-                    Text(
-                        text = "Fora destes limites, a praia perde pontos.",
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodySmall,
                         color = cores.topoTextoSecundario
+                    )
+                    val estiloNome = MaterialTheme.typography.headlineSmall.copy(
+                        color = cores.topoTexto,
+                        fontFamily = SpaceGrotesk,
+                        fontWeight = FontWeight.Bold
+                    )
+                    val corLinha = cores.topoTexto.copy(alpha = 0.3f)
+                    BasicTextField(
+                        value = perfil.nome,
+                        onValueChange = { perfil = perfil.copy(nome = it) },
+                        singleLine = true,
+                        textStyle = estiloNome,
+                        cursorBrush = SolidColor(cores.topoTexto),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .drawBehind {
+                                drawLine(
+                                    color = corLinha,
+                                    start = Offset(0f, size.height),
+                                    end = Offset(size.width, size.height),
+                                    strokeWidth = 1.dp.toPx(),
+                                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 6f))
+                                )
+                            }
+                            .padding(bottom = 4.dp),
+                        decorationBox = { campo ->
+                            Box {
+                                if (perfil.nome.isEmpty()) {
+                                    Text("Nome do perfil", style = estiloNome.copy(color = cores.topoTextoSecundario))
+                                }
+                                campo()
+                            }
+                        }
                     )
                 }
             }
         }
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .verticalScroll(rememberScrollState())
-                .imePadding()
-                .padding(PaddingFolha),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            OutlinedTextField(
-                value = perfil.nome,
-                onValueChange = { perfil = perfil.copy(nome = it) },
-                label = { Text("Nome do perfil, por exemplo Surf") },
-                singleLine = true,
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth()
+        Column(Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .imePadding()
+                    .padding(start = 20.dp, top = 24.dp, end = 20.dp, bottom = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Segmentado(
+                    opcoes = NOMES_TIPOS_PRAIA,
+                    escolhida = TIPOS_PRAIA.indexOf(perfil.tipoPraia).coerceAtLeast(0),
+                    onEscolher = { perfil = perfil.copy(tipoPraia = TIPOS_PRAIA[it]) },
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
+                condicoes.forEach { condicao ->
+                    CartaoCondicao(
+                        condicao = condicao,
+                        aberta = aberta == condicao.id,
+                        onAbrir = { aberta = if (aberta == condicao.id) null else condicao.id }
+                    )
+                }
+            }
+            BotaoPrincipal(
+                texto = "Guardar perfil",
+                onClick = { onGuardar(perfil.copy(nome = perfil.nome.trim(), marMinimo = null)) },
+                ativo = perfil.nome.isNotBlank(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 20.dp, top = 8.dp, end = 20.dp, bottom = 20.dp)
             )
+        }
+    }
 
-            Cartao {
-                LinhaLimite("Temperatura mínima do ar", "${perfil.temperaturaMinima.roundToInt()} °C") {
-                    Slider(
-                        value = perfil.temperaturaMinima.toFloat(),
-                        onValueChange = { perfil = perfil.copy(temperaturaMinima = it.roundToInt().toDouble()) },
-                        valueRange = 15f..32f,
-                        steps = 16
-                    )
-                }
-                LinhaLimite("Probabilidade máxima de chuva", "${perfil.chuvaMaxima.roundToInt()}%") {
-                    Slider(
-                        value = perfil.chuvaMaxima.toFloat(),
-                        onValueChange = { perfil = perfil.copy(chuvaMaxima = (it / 5).roundToInt() * 5.0) },
-                        valueRange = 0f..100f,
-                        steps = 19
-                    )
-                }
-                LinhaLimite("Vento máximo", descricaoVento(perfil.ventoMaximo)) {
-                    Slider(
-                        value = perfil.ventoMaximo.toFloat(),
-                        onValueChange = { perfil = perfil.copy(ventoMaximo = it.roundToInt()) },
-                        valueRange = 1f..4f,
-                        steps = 2
-                    )
-                }
+    if (escolherIcone) {
+        JanelaIcones(
+            escolhido = perfil.icone,
+            onEscolher = {
+                perfil = perfil.copy(icone = it)
+                escolherIcone = false
+            },
+            onFechar = { escolherIcone = false }
+        )
+    }
+
+    if (verAjuda) {
+        ModalBottomSheet(
+            onDismissRequest = { verAjuda = false },
+            containerColor = cores.cartao
+        ) {
+            AjudaNota()
+        }
+    }
+}
+
+@Composable
+private fun CartaoCondicao(condicao: CondicaoEditor, aberta: Boolean, onAbrir: () -> Unit) {
+    val cores = BeachDay.cores
+    val forma = RoundedCornerShape(20.dp)
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(forma)
+            .background(cores.cartao)
+            .then(if (aberta) Modifier.border(2.dp, cores.destaque, forma) else Modifier)
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = if (aberta) "Fechar" else "Ajustar", onClick = onAbrir)
+                .heightIn(min = 64.dp)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(condicao.cor.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(condicao.icone, contentDescription = null, tint = condicao.cor, modifier = Modifier.size(19.dp))
             }
+            Column(Modifier.weight(1f)) {
+                Text(condicao.nome, style = MaterialTheme.typography.bodySmall, color = cores.textoSecundario)
+                Text(
+                    text = condicao.texto,
+                    style = MaterialTheme.typography.titleSmall.copy(fontSize = 17.sp),
+                    color = cores.texto
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .size(width = 48.dp, height = 36.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(fundoPontos(condicao.pontos)),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(
+                    text = textoPontos(condicao.pontos),
+                    style = EstiloNumero.copy(fontSize = 15.sp),
+                    color = corPontos(condicao.pontos)
+                )
+            }
+        }
 
-            Cartao {
+        if (aberta) {
+            Column(
+                modifier = Modifier.padding(start = 14.dp, end = 14.dp, bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Column {
+                    Slider(
+                        value = condicao.valor,
+                        onValueChange = condicao.mudarValor,
+                        valueRange = condicao.intervalo,
+                        steps = condicao.passos
+                    )
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text(condicao.textoMinimo, style = MaterialTheme.typography.labelSmall, color = cores.textoSecundario)
+                        Text(condicao.textoMaximo, style = MaterialTheme.typography.labelSmall, color = cores.textoSecundario)
+                    }
+                }
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(cores.bloco)
+                        .padding(start = 14.dp, top = 6.dp, end = 6.dp, bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Column(Modifier.weight(1f)) {
-                        Text("Quero ondas", style = MaterialTheme.typography.titleSmall, color = cores.texto)
-                        Text(
-                            text = "Define uma altura mínima do mar. Exclui as praias fluviais.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = cores.textoSecundario
-                        )
-                    }
-                    Switch(
-                        checked = perfil.marMinimo != null,
-                        onCheckedChange = { ligado ->
-                            perfil = perfil.copy(marMinimo = if (ligado) 1.0 else null)
-                        }
+                    Text(
+                        text = "Se não cumprir",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = cores.textoSecundario,
+                        modifier = Modifier.weight(1f)
                     )
-                }
-
-                perfil.marMinimo?.let { minimo ->
-                    LinhaLimite("Altura mínima do mar", "${decimal(minimo)} m") {
-                        Slider(
-                            value = minimo.toFloat(),
-                            onValueChange = {
-                                val valor = (it * 2).roundToInt() / 2.0
-                                perfil = perfil.copy(
-                                    marMinimo = valor,
-                                    marMaximo = maxOf(perfil.marMaximo, valor)
-                                )
-                            },
-                            valueRange = 0.5f..3f,
-                            steps = 4
-                        )
+                    BotaoPasso(Icons.Outlined.Remove, "Menos pontos", condicao.pontos > 0) {
+                        condicao.mudarPontos(condicao.pontos - 1)
+                    }
+                    Text(
+                        text = textoPontos(condicao.pontos),
+                        style = EstiloNumero.copy(fontSize = 20.sp),
+                        color = corPontos(condicao.pontos),
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.widthIn(min = 40.dp)
+                    )
+                    BotaoPasso(Icons.Outlined.Add, "Mais pontos", condicao.pontos < PONTOS_MAXIMOS) {
+                        condicao.mudarPontos(condicao.pontos + 1)
                     }
                 }
-
-                LinhaLimite("Altura máxima do mar", "${decimal(perfil.marMaximo)} m") {
-                    Slider(
-                        value = perfil.marMaximo.toFloat(),
-                        onValueChange = {
-                            val valor = (it * 2).roundToInt() / 2.0
-                            perfil = perfil.copy(
-                                marMaximo = valor,
-                                marMinimo = perfil.marMinimo?.let { minimo -> minOf(minimo, valor) }
-                            )
-                        },
-                        valueRange = 0.5f..5f,
-                        steps = 8
-                    )
-                }
-
-                LinhaLimite("Temperatura mínima da água", "${perfil.aguaMinima.roundToInt()} °C") {
-                    Slider(
-                        value = perfil.aguaMinima.toFloat(),
-                        onValueChange = { perfil = perfil.copy(aguaMinima = it.roundToInt().toDouble()) },
-                        valueRange = 10f..24f,
-                        steps = 13
-                    )
-                }
-            }
-
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                BotaoPrincipal(
-                    texto = "Guardar",
-                    onClick = { onGuardar(perfil.copy(nome = perfil.nome.trim())) },
-                    ativo = perfil.nome.isNotBlank(),
-                    modifier = Modifier.weight(1f)
-                )
-                BotaoSecundario(
-                    texto = "Cancelar",
-                    onClick = onCancelar,
-                    modifier = Modifier.weight(1f)
-                )
             }
         }
     }
 }
 
 @Composable
-private fun LinhaLimite(rotulo: String, valor: String, controlo: @Composable () -> Unit) {
+private fun BotaoPasso(icone: ImageVector, descricao: String, ativo: Boolean, onClick: () -> Unit) {
     val cores = BeachDay.cores
 
-    Column {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = rotulo,
-                style = MaterialTheme.typography.bodyMedium,
-                color = cores.textoSecundario,
-                modifier = Modifier.weight(1f)
-            )
-            Text(valor, style = MaterialTheme.typography.titleSmall, color = cores.texto)
+    Box(
+        modifier = Modifier
+            .size(44.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(cores.cartao)
+            .clickable(enabled = ativo, role = Role.Button, onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        Icon(
+            imageVector = icone,
+            contentDescription = descricao,
+            tint = if (ativo) cores.texto else cores.textoSecundario.copy(alpha = 0.4f),
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
+/** Popup para escolher o ícone do perfil. */
+@Composable
+private fun JanelaIcones(escolhido: String, onEscolher: (String) -> Unit, onFechar: () -> Unit) {
+    val cores = BeachDay.cores
+
+    Dialog(onDismissRequest = onFechar) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(24.dp))
+                .background(cores.cartao)
+                .padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "Ícone do perfil",
+                    style = MaterialTheme.typography.titleMedium,
+                    color = cores.texto,
+                    modifier = Modifier.weight(1f)
+                )
+                BotaoRedondo(Icons.Outlined.Close, "Fechar", onFechar, cor = cores.texto, fundo = cores.bloco)
+            }
+            ICONES_PERFIL.chunked(3).forEach { linha ->
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    linha.forEach { opcao ->
+                        val ativo = opcao.id == escolhido
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .heightIn(min = 92.dp)
+                                .clip(RoundedCornerShape(18.dp))
+                                .background(cores.bloco)
+                                .then(
+                                    if (ativo) Modifier.border(2.dp, cores.destaque, RoundedCornerShape(18.dp))
+                                    else Modifier
+                                )
+                                .selectable(selected = ativo, role = Role.RadioButton) { onEscolher(opcao.id) }
+                                .padding(vertical = 12.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .size(44.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(opcao.cor.copy(alpha = 0.22f)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(opcao.icone, contentDescription = null, tint = opcao.cor, modifier = Modifier.size(24.dp))
+                            }
+                            Text(opcao.nome, style = MaterialTheme.typography.labelMedium, color = cores.texto)
+                        }
+                    }
+                }
+            }
         }
-        controlo()
+    }
+}
+
+/** Folha "Como funciona a nota": um exemplo de contas e as três regras. */
+@Composable
+private fun AjudaNota() {
+    val cores = BeachDay.cores
+
+    Column(
+        modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 32.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp)
+    ) {
+        Text("Como funciona a nota", style = MaterialTheme.typography.titleLarge, color = cores.texto)
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(20.dp))
+                .background(cores.bloco)
+                .padding(start = 14.dp, top = 24.dp, end = 14.dp, bottom = 20.dp),
+            verticalAlignment = Alignment.Top
+        ) {
+            ParteConta("10", "início", cores.texto, Modifier.weight(1f))
+            ParteConta("−3", "chuva", cores.negativo, Modifier.weight(1f))
+            ParteConta("−2", "vento", cores.negativo, Modifier.weight(1f))
+            ParteConta("=", "", cores.textoSecundario, Modifier.weight(0.6f))
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(52.dp)
+                        .clip(RoundedCornerShape(16.dp))
+                        .background(Brush.linearGradient(NotaMedia)),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text("5", style = EstiloNumero.copy(fontSize = 26.sp), color = Color.White)
+                }
+                Text("nota", style = MaterialTheme.typography.labelMedium, color = cores.textoSecundario)
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            RegraPontos("0", "não conta", cores.textoSecundario, cores.bloco, Modifier.weight(1f))
+            RegraPontos("−1 a −9", "tira pontos", corPontos(5), cores.bloco, Modifier.weight(1f))
+            RegraPontos("−10", "nota 0", cores.negativo, cores.negativo.copy(alpha = 0.12f), Modifier.weight(1f))
+        }
+    }
+}
+
+@Composable
+private fun ParteConta(numero: String, legenda: String, cor: Color, modifier: Modifier) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        Box(Modifier.heightIn(min = 52.dp), contentAlignment = Alignment.Center) {
+            Text(numero, style = EstiloNumero.copy(fontSize = 28.sp), color = cor)
+        }
+        Text(legenda, style = MaterialTheme.typography.labelMedium, color = BeachDay.cores.textoSecundario)
+    }
+}
+
+@Composable
+private fun RegraPontos(valor: String, legenda: String, cor: Color, fundo: Color, modifier: Modifier) {
+    Column(
+        modifier = modifier
+            .clip(RoundedCornerShape(16.dp))
+            .background(fundo)
+            .padding(horizontal = 8.dp, vertical = 14.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(valor, style = EstiloNumero.copy(fontSize = 18.sp), color = cor)
+        Text(legenda, style = MaterialTheme.typography.bodySmall, color = BeachDay.cores.texto, textAlign = TextAlign.Center)
+    }
+}
+
+private fun textoPontos(pontos: Int): String = if (pontos == 0) "0" else "−$pontos"
+
+@Composable
+private fun corPontos(pontos: Int): Color {
+    val cores = BeachDay.cores
+    return when {
+        pontos == 0 -> cores.textoSecundario
+        pontos >= 7 -> cores.negativo
+        cores.escuro -> NotaMedia[0]
+        else -> Color(0xFF9A5B12)
+    }
+}
+
+@Composable
+private fun fundoPontos(pontos: Int): Color {
+    val cores = BeachDay.cores
+    return when {
+        pontos == 0 -> cores.bloco
+        pontos >= 7 -> cores.negativo.copy(alpha = 0.14f)
+        else -> NotaMedia[0].copy(alpha = 0.18f)
     }
 }
 
 private fun etiquetas(perfil: PerfilUtilizador): List<Pair<String, Boolean>> = buildList {
-    add("${perfil.temperaturaMinima.roundToInt()} °C ou mais" to false)
-    add("Chuva até ${perfil.chuvaMaxima.roundToInt()}%" to false)
-    add("Vento até ${descricaoVento(perfil.ventoMaximo).lowercase()}" to false)
-    perfil.marMinimo?.let { add("Quero ondas: ${decimal(it)} m+" to true) }
-    add("Mar até ${decimal(perfil.marMaximo)} m" to false)
-    add("Água ${perfil.aguaMinima.roundToInt()} °C+" to false)
+    fun marca(texto: String, pontos: Int): Pair<String, Boolean> =
+        if (pontos == 0) "$texto · não conta" to false
+        else "$texto · −$pontos" to (pontos >= PONTOS_MAXIMOS)
+
+    when (perfil.tipoPraia) {
+        TIPO_PRAIA_MAR -> add("Só mar" to true)
+        TIPO_PRAIA_FLUVIAL -> add("Só fluviais" to true)
+    }
+    add(marca("${perfil.temperaturaMinima.roundToInt()} °C ou mais", perfil.pontosTemperatura))
+    add(marca("Chuva até ${perfil.chuvaMaxima.roundToInt()}%", perfil.pontosChuva))
+    add(marca("Vento até ${descricaoVento(perfil.ventoMaximo).lowercase()}", perfil.pontosVento))
+    if (perfil.tipoPraia != TIPO_PRAIA_FLUVIAL) {
+        add(marca("Ondas até ${decimal(perfil.marMaximo)} m", perfil.pontosMar))
+    }
+    add(marca("Água ${perfil.aguaMinima.roundToInt()} °C+", perfil.pontosAgua))
 }
 
 private fun decimal(valor: Double): String =

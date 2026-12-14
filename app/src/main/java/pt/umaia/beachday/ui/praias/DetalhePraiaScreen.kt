@@ -78,7 +78,9 @@ import pt.umaia.beachday.domain.DiaPrevisao
 import pt.umaia.beachday.domain.NOME_PERFIL_PREDEFINIDO
 import pt.umaia.beachday.domain.avisoAtivoEm
 import pt.umaia.beachday.domain.descricaoVento
-import pt.umaia.beachday.domain.perfilPrecisaDeMar
+import pt.umaia.beachday.domain.TIPO_PRAIA_MAR
+import pt.umaia.beachday.domain.perfilAceitaPraia
+import pt.umaia.beachday.domain.tipoPraiaDoPerfil
 import pt.umaia.beachday.ui.comum.AnelNota
 import pt.umaia.beachday.ui.comum.AvatarConta
 import pt.umaia.beachday.ui.comum.Aviso
@@ -160,7 +162,7 @@ private fun DetalhePraia(
     val nota = diaAtual?.nota
     val nomePerfil = perfil?.nome ?: NOME_PERFIL_PREDEFINIDO
     val fluvial = praia.tipo == "fluvial"
-    val naoAplicavel = perfilPrecisaDeMar(perfil) && fluvial
+    val naoAplicavel = !perfilAceitaPraia(perfil, praia)
 
     EcraBeachDay(
         modifier = modifier,
@@ -240,7 +242,10 @@ private fun DetalhePraia(
                 naoAplicavel -> Aviso(
                     icone = Icons.Outlined.Waves,
                     cor = cores.textoSecundario,
-                    texto = "O perfil $nomePerfil pede ondas, por isso não se aplica a praias fluviais."
+                    texto = if (tipoPraiaDoPerfil(perfil) == TIPO_PRAIA_MAR)
+                        "O perfil $nomePerfil é só para praias de mar."
+                    else
+                        "O perfil $nomePerfil é só para praias fluviais."
                 )
 
                 diaAtual == null -> Aviso(
@@ -393,7 +398,11 @@ private fun LinhaCondicao(
             Icon(icone, contentDescription = null, tint = cor, modifier = Modifier.size(18.dp))
         }
         Column(Modifier.weight(1f)) {
-            Text(rotulo, style = MaterialTheme.typography.bodySmall, color = cores.textoSecundario)
+            Text(
+                text = rotulo,
+                style = MaterialTheme.typography.bodySmall,
+                color = cores.textoSecundario
+            )
             Text(valor, style = MaterialTheme.typography.titleSmall.copy(fontSize = 15.sp), color = cores.texto)
         }
         Text(

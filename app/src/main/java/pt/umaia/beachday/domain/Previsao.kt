@@ -9,6 +9,16 @@ const val NOME_PERFIL_PREDEFINIDO = "Apanhar sol"
 
 enum class Condicao { TEMPERATURA, CHUVA, VENTO, MAR, AGUA }
 
+// Pontos que um perfil pode tirar por cada condição que falha
+const val PONTOS_MAXIMOS = 10
+
+// Que praias entram num perfil
+const val TIPO_PRAIA_TODAS = "todas"
+const val TIPO_PRAIA_MAR = "mar"
+const val TIPO_PRAIA_FLUVIAL = "fluvial"
+
+const val ICONE_PREDEFINIDO = "ondas"
+
 data class Penalizacao(
     val condicao: Condicao,
     val motivo: String,
@@ -73,7 +83,17 @@ fun calcularNota(
     classeVento, alturaMaximaMar, temperaturaMaximaAgua
 )?.nota
 
-fun perfilPrecisaDeMar(perfil: PerfilUtilizador?): Boolean = perfil?.marMinimo != null
+/** O tipo de praia que o perfil obriga, ou null se aceita todas. */
+fun tipoPraiaDoPerfil(perfil: PerfilUtilizador?): String? =
+    perfil?.tipoPraia?.takeIf { it == TIPO_PRAIA_MAR || it == TIPO_PRAIA_FLUVIAL }
+
+/** Se esta praia entra no perfil (só mar, só fluviais ou todas). */
+fun perfilAceitaPraia(perfil: PerfilUtilizador?, praia: Praia): Boolean =
+    when (tipoPraiaDoPerfil(perfil)) {
+        TIPO_PRAIA_MAR -> praia.tipo != "fluvial"
+        TIPO_PRAIA_FLUVIAL -> praia.tipo == "fluvial"
+        else -> true
+    }
 
 fun avaliar(
     perfil: PerfilUtilizador?,
@@ -84,9 +104,7 @@ fun avaliar(
     alturaMaximaMar: Double?,
     temperaturaMaximaAgua: Double?
 ): Avaliacao? {
-    if (perfilPrecisaDeMar(perfil) && (praia.tipo == "fluvial" || alturaMaximaMar == null)) {
-        return null
-    }
+    if (!perfilAceitaPraia(perfil, praia)) return null
 
     val lista = mutableListOf<Penalizacao>()
 
@@ -171,6 +189,10 @@ private fun MutableList<Penalizacao>.penalizacoesSol(
     }
 }
 
+/**
+ * Perfis do utilizador: cada condição que falha tira exatamente
+ * os pontos que o utilizador escolheu para ela (0 a 10).
+ */
 private fun MutableList<Penalizacao>.penalizacoesPersonalizadas(
     limites: PerfilUtilizador,
     temperatura: Double,
@@ -179,55 +201,23 @@ private fun MutableList<Penalizacao>.penalizacoesPersonalizadas(
     mar: Double?,
     agua: Double?
 ) {
-    tirar(
-        when {
-            temperatura >= limites.temperaturaMinima -> 0
-            temperatura >= limites.temperaturaMinima - 5 -> 2
-            else -> 4
-        },
-        Condicao.TEMPERATURA, "Temperatura de ${decimal(temperatura)} °C"
-    )
-    tirar(
-        when {
-            chuva <= limites.chuvaMaxima -> 0
-            chuva <= limites.chuvaMaxima + 30 -> 2
-            else -> 5
-        },
-        Condicao.CHUVA, "Chuva de ${inteiro(chuva)}%"
-    )
-    tirar(
-        if (vento > limites.ventoMaximo) 2 * (vento - limites.ventoMaximo) else 0,
-        Condicao.VENTO, "Vento ${descricaoVento(vento).lowercase()}"
-    )
-    if (mar != null && limites.marMinimo != null) {
-        tirar(
-            when {
-                mar >= limites.marMinimo -> 0
-                mar >= limites.marMinimo - 0.5 -> 2
-                else -> 5
-            },
-            Condicao.MAR, "Mar de ${decimal(mar)} m (pouca onda)"
-        )
+    fun falha(falhou: Boolean, pontos: Int, condicao: Condicao, motivo: String) {
+        if (falhou) tirar(pontos, condicao, motivo)
     }
+
+    falha(temperatura < limites.temperaturaMinima, limites.pontosTemperatura,
+        Condicao.TEMPERATURA, "Temperatura de ${decimal(temperatura)} °C")
+    falha(chuva > limites.chuvaMaxima, limites.pontosChuva,
+        Condicao.CHUVA, "Chuva de ${inteiro(chuva)}%")
+    falha(vento > limites.ventoMaximo, limites.pontosVento,
+        Condicao.VENTO, "Vento ${descricaoVento(vento).lowercase()}")
     if (mar != null) {
-        tirar(
-            when {
-                mar <= limites.marMaximo -> 0
-                mar <= limites.marMaximo + 1 -> 2
-                else -> 3
-            },
-            Condicao.MAR, "Mar de ${decimal(mar)} m"
-        )
+        falha(mar > limites.marMaximo, limites.pontosMar,
+            Condicao.MAR, "Ondas de ${decimal(mar)} m")
     }
     if (agua != null) {
-        tirar(
-            when {
-                agua >= limites.aguaMinima -> 0
-                agua >= limites.aguaMinima - 5 -> 1
-                else -> 3
-            },
-            Condicao.AGUA, "Água a ${decimal(agua)} °C"
-        )
+        falha(agua < limites.aguaMinima, limites.pontosAgua,
+            Condicao.AGUA, "Água a ${decimal(agua)} °C")
     }
 }
 
