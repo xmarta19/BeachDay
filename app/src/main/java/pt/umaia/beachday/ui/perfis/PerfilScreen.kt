@@ -26,7 +26,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Air
 import androidx.compose.material.icons.outlined.Close
@@ -64,6 +63,9 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -419,7 +421,25 @@ private fun EditorPerfil(
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
                 BotaoRedondo(Icons.AutoMirrored.Outlined.ArrowBack, "Cancelar", onCancelar)
-                BotaoRedondo(Icons.AutoMirrored.Outlined.HelpOutline, "Como funciona a nota", { verAjuda = true })
+                // Só um "?" (como no design), não o ícone com círculo
+                Box(
+                    modifier = Modifier
+                        .size(42.dp)
+                        .clip(CircleShape)
+                        .background(cores.topoChip)
+                        .clickable(onClickLabel = "Como funciona a nota", role = Role.Button) { verAjuda = true }
+                        .semantics { contentDescription = "Como funciona a nota" },
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = "?",
+                        fontFamily = SpaceGrotesk,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 18.sp,
+                        color = cores.topoTexto,
+                        modifier = Modifier.clearAndSetSemantics { }
+                    )
+                }
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -706,7 +726,7 @@ private fun JanelaIcones(escolhido: String, onEscolher: (String) -> Unit, onFech
                         Column(
                             modifier = Modifier
                                 .weight(1f)
-                                .heightIn(min = 92.dp)
+                                .heightIn(min = 72.dp)
                                 .clip(RoundedCornerShape(18.dp))
                                 .background(cores.bloco)
                                 .then(
@@ -716,7 +736,7 @@ private fun JanelaIcones(escolhido: String, onEscolher: (String) -> Unit, onFech
                                 .selectable(selected = ativo, role = Role.RadioButton) { onEscolher(opcao.id) }
                                 .padding(vertical = 12.dp),
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+                            verticalArrangement = Arrangement.Center
                         ) {
                             Box(
                                 modifier = Modifier
@@ -725,9 +745,8 @@ private fun JanelaIcones(escolhido: String, onEscolher: (String) -> Unit, onFech
                                     .background(opcao.cor.copy(alpha = 0.22f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(opcao.icone, contentDescription = null, tint = opcao.cor, modifier = Modifier.size(24.dp))
+                                Icon(opcao.icone, contentDescription = opcao.nome, tint = opcao.cor, modifier = Modifier.size(24.dp))
                             }
-                            Text(opcao.nome, style = MaterialTheme.typography.labelMedium, color = cores.texto)
                         }
                     }
                 }
