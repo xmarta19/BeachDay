@@ -6,12 +6,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -32,10 +34,12 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -79,7 +83,9 @@ fun ListaPraiasScreen(
     viewModel: PraiasViewModel,
     modifier: Modifier = Modifier
 ) {
-    val praias by viewModel.praias.collectAsState()
+    val ranking by viewModel.praias.collectAsState()
+    val praias = ranking.orEmpty()
+    val semAvisos by viewModel.semAvisos.collectAsState()
     val pesquisa by viewModel.pesquisa.collectAsState()
     val regiao by viewModel.regiao.collectAsState()
     val tipo by viewModel.tipo.collectAsState()
@@ -87,12 +93,25 @@ fun ListaPraiasScreen(
     val aAtualizar by viewModel.aAtualizar.collectAsState()
     val ultimaAtualizacao by viewModel.ultimaAtualizacao.collectAsState()
     val dia by viewModel.dia.collectAsState()
+    val dias by viewModel.dias.collectAsState()
     val perfil by viewModel.perfil.collectAsState()
     val botaoBloqueado by viewModel.botaoBloqueado.collectAsState()
     val erro by viewModel.erroAtualizacao.collectAsState()
     val nomePerfil = perfil?.nome ?: NOME_PERFIL_PREDEFINIDO
     val tipoDoPerfil = tipoPraiaDoPerfil(perfil)
     val cores = BeachDay.cores
+
+    // Com outros filtros, a lista começa do topo. Ao voltar do detalhe fica onde estava
+    val posicaoLista = rememberLazyListState()
+    val idPerfil by viewModel.idPerfil.collectAsState()
+    val filtros = "$pesquisa|$regiao|$tipo|$dia|$idPerfil"
+    var filtrosVistos by rememberSaveable { mutableStateOf(filtros) }
+    LaunchedEffect(filtros) {
+        if (filtros != filtrosVistos) {
+            filtrosVistos = filtros
+            posicaoLista.scrollToItem(0)
+        }
+    }
 
     val semDados = ultimaAtualizacao == null && !aAtualizar && (erro != null || !temRede)
     if (semDados) {
@@ -120,7 +139,7 @@ fun ListaPraiasScreen(
                         .padding(start = 4.dp)
                 ) {
                     Text(
-                        text = "${viewModel.nomeDia(dia).maiuscula()} · ${dataCurta(dia)}",
+                        text = "${viewModel.nomeDia(dia, dias).maiuscula()} · ${dataCurta(dia)}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = cores.topoTextoSecundario
                     )
@@ -150,6 +169,7 @@ fun ListaPraiasScreen(
         }
     ) {
         LazyColumn(
+            state = posicaoLista,
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingFolha,
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -172,15 +192,28 @@ fun ListaPraiasScreen(
                 }
             }
 
+            if (semAvisos) {
+                item {
+                    Text(
+                        text = "Não foi possível ver os avisos do IPMA.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = cores.negativo
+                    )
+                }
+            }
+
             item {
-                Row(
+                // Se não couberem lado a lado, o número de praias passa para baixo
+                FlowRow(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     SeletorRegiao(regiao) { viewModel.escolherRegiao(it) }
                     Text(
-                        text = if (praias.size == 1) "1 praia · por nota" else "${praias.size} praias · por nota",
+                        text = if (ranking == null) "" else if (praias.size == 1) "1 praia" else "${praias.size} praias",
+                        maxLines = 1,
                         style = MaterialTheme.typography.bodyMedium,
                         color = cores.textoSecundario
                     )
@@ -205,7 +238,7 @@ fun ListaPraiasScreen(
                 )
             }
 
-            if (praias.isEmpty()) {
+            if (ranking?.isEmpty() == true) {
                 item {
                     Cartao {
                         Text(
@@ -221,6 +254,7 @@ fun ListaPraiasScreen(
                 CartaoRanking(
                     posicao = indice + 1,
                     item = item,
+                    aCarregar = aAtualizar,
                     onClick = { onAbrirPraia(item.praia.id) }
                 )
             }

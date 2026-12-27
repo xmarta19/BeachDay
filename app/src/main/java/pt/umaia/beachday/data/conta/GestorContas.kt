@@ -3,13 +3,20 @@ package pt.umaia.beachday.data.conta
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
+import android.util.Log
 import androidx.core.content.edit
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestore
 import java.util.UUID
+import kotlin.time.Duration.Companion.seconds
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 
 /**
  * Várias contas com sessão iniciada ao mesmo tempo, como nas apps da Google.
@@ -39,8 +46,9 @@ object GestorContas {
         contexto = context.applicationContext
         preferencias = contexto.getSharedPreferences("sessoes", Context.MODE_PRIVATE)
 
-        // Quem já tinha sessão iniciada numa versão anterior da app continua com ela
-        if (!preferencias.contains("ativa") && FirebaseAuth.getInstance().currentUser != null) {
+        // Quem já tinha sessão iniciada numa versão anterior da app continua com ela.
+        // Só se vê "apps", porque "ativa" também desaparece ao terminar sessão
+        if (!preferencias.contains("apps") && FirebaseAuth.getInstance().currentUser != null) {
             preferencias.edit {
                 putString("ativa", FirebaseApp.DEFAULT_APP_NAME)
                 putStringSet("apps", setOf(FirebaseApp.DEFAULT_APP_NAME))
@@ -75,9 +83,18 @@ object GestorContas {
         _ativa.value = app
     }
 
-    /** Esquece uma sessão que já terminou. */
-    fun esquecer(app: FirebaseApp) {
+    /** Esquece uma sessão que já terminou e apaga a cópia que o Firestore guardou no telemóvel. */
+    suspend fun esquecer(app: FirebaseApp) = withContext(NonCancellable) {
         preferencias.edit { putStringSet("apps", nomes() - app.name) }
+        try {
+            withTimeoutOrNull(5.seconds) {
+                val nuvem = FirebaseFirestore.getInstance(app)
+                nuvem.terminate().await()
+                nuvem.clearPersistence().await()
+            }
+        } catch (e: Exception) {
+            Log.w("BeachDay", "Não foi possível limpar a cópia local da nuvem", e)
+        }
         if (app.name != FirebaseApp.DEFAULT_APP_NAME) app.delete()
     }
 

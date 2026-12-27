@@ -1,6 +1,7 @@
 package pt.umaia.beachday.ui
 
 import android.content.Context
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -26,6 +27,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -33,6 +38,8 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import kotlin.time.Duration.Companion.minutes
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import pt.umaia.beachday.data.conta.GestorContas
 import pt.umaia.beachday.ui.comum.NavegacaoInferior
@@ -89,7 +96,23 @@ fun BeachDayApp() {
         }
     }
 
+    // O detalhe de uma praia pertence ao separador de onde foi aberto
+    val separadorAtual = remember(entradaAtual) {
+        when (rotaAtual) {
+            "praias" -> "dias"
+            "praia/{id}" ->
+                if (navController.previousBackStackEntry?.destination?.route == "favoritas") "favoritas"
+                else "dias"
+            else -> rotaAtual
+        }
+    }
+
     fun abrirSeparador(destino: String) {
+        // Tocar no separador onde já se está volta ao início dele
+        if (destino == separadorAtual) {
+            navController.popBackStack(destino, inclusive = false)
+            return
+        }
         navController.navigate(destino) {
             popUpTo("dias") { saveState = true }
             launchSingleTop = true
@@ -118,6 +141,19 @@ fun BeachDayApp() {
         }
     }
 
+    // Cada vez que a app abre: dia certo, previsão recente e o que mudou noutros telemóveis
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { praiasViewModel.atualizarAoAbrir() }
+
+    val cicloDeVida = LocalLifecycleOwner.current
+    LaunchedEffect(cicloDeVida) {
+        cicloDeVida.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(1.minutes)
+                praiasViewModel.verificarDia()
+            }
+        }
+    }
+
     val abrirConta = { contaViewModel.abrirPainel() }
 
     fun voltar() {
@@ -132,7 +168,7 @@ fun BeachDayApp() {
         snackbarHost = { SnackbarHost(avisos) },
         bottomBar = {
             if (rotaAtual != null && rotaAtual != ROTA_BOAS_VINDAS) {
-                NavegacaoInferior(rotaAtual = rotaAtual, onAbrir = { abrirSeparador(it) })
+                NavegacaoInferior(rotaAtual = separadorAtual, onAbrir = { abrirSeparador(it) })
             }
         }
     ) { innerPadding ->
@@ -189,7 +225,11 @@ fun BeachDayApp() {
 
             composable("dias") {
                 DiasScreen(
-                    onEscolherDia = { navController.navigate("praias") },
+                    onEscolherDia = {
+                        // Esquece a lista que ficou guardada, para o separador voltar a esta
+                        navController.clearBackStack("praias")
+                        navController.navigate("praias") { launchSingleTop = true }
+                    },
                     onAbrirPerfil = { abrirSeparador("perfil") },
                     onAbrirConta = abrirConta,
                     viewModel = praiasViewModel
@@ -198,22 +238,26 @@ fun BeachDayApp() {
 
             composable("praias") {
                 ListaPraiasScreen(
-                    onAbrirPraia = { id -> navController.navigate("praia/$id") },
+                    onAbrirPraia = { id -> navController.navigate("praia/$id") { launchSingleTop = true } },
                     onMudarDia = { voltar() },
                     onAbrirConta = abrirConta,
                     viewModel = praiasViewModel
                 )
             }
 
+            // Nestes separadores, "voltar" faz o mesmo que tocar em Praias. O voltar normal
+            // deixava estado antigo guardado e depois Praias abria no ecrã errado
             composable("favoritas") {
+                BackHandler { abrirSeparador("dias") }
                 FavoritasScreen(
-                    onAbrirPraia = { id -> navController.navigate("praia/$id") },
+                    onAbrirPraia = { id -> navController.navigate("praia/$id") { launchSingleTop = true } },
                     onAbrirConta = abrirConta,
                     viewModel = praiasViewModel
                 )
             }
 
             composable("historico") {
+                BackHandler { abrirSeparador("dias") }
                 HistoricoScreen(
                     onAbrirConta = abrirConta,
                     viewModel = praiasViewModel
@@ -221,6 +265,7 @@ fun BeachDayApp() {
             }
 
             composable("perfil") {
+                BackHandler { abrirSeparador("dias") }
                 PerfilScreen(
                     onAbrirConta = abrirConta,
                     viewModel = praiasViewModel,
@@ -229,6 +274,7 @@ fun BeachDayApp() {
             }
 
             composable("definicoes") {
+                BackHandler { abrirSeparador("dias") }
                 DefinicoesScreen(contaViewModel = contaViewModel)
             }
 

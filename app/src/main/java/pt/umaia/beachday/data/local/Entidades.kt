@@ -23,6 +23,17 @@ data class Praia(
     val favorita: Boolean = false
 )
 
+/** Só as colunas que dependem do IPMA, para as atualizar sem mexer nas favoritas. */
+data class AssociacaoIpma(
+    val id: Int,
+    val tipo: String,
+    val idLocalTempo: Int?,
+    val idLocalMar: Int?,
+    val idAreaAviso: String?,
+    val nomeLocalTempo: String?,
+    val nomeLocalMar: String?
+)
+
 @Entity(
     tableName = "Visita",
     foreignKeys = [ForeignKey(
@@ -81,5 +92,7 @@ data class PerfilUtilizador(
     // Que praias entram neste perfil: "todas", "mar" ou "fluvial"
     @ColumnInfo(defaultValue = "'todas'") val tipoPraia: String = "todas",
     // Ícone escolhido para o perfil (ver IconesPerfil.kt)
-    @ColumnInfo(defaultValue = "'ondas'") val icone: String = "ondas"
+    @ColumnInfo(defaultValue = "'ondas'") val icone: String = "ondas",
+    // Identifica o perfil na nuvem: é igual em todos os telemóveis (o id local não é)
+    @ColumnInfo(defaultValue = "''") val idNuvem: String = ""
 )

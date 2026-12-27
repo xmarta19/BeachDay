@@ -15,7 +15,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CacheMar::class,
         PerfilUtilizador::class
     ],
-    version = 5,
+    version = 6,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -69,17 +69,27 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // Versão 6: id de cada perfil na nuvem, para sincronizar perfis editados ou com outro nome.
+        private val MIGRACAO_5_6 = object : Migration(5, 6) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE `PerfilUtilizador` ADD COLUMN `idNuvem` TEXT NOT NULL DEFAULT ''")
+                db.execSQL("UPDATE `PerfilUtilizador` SET `idNuvem` = lower(hex(randomblob(16)))")
+            }
+        }
+
         fun obter(context: Context): AppDatabase =
             instancia ?: synchronized(this) {
-                instancia ?: Room.databaseBuilder(
-                    context.applicationContext,
-                    AppDatabase::class.java,
-                    "beachday.db"
-                )
-                    .addMigrations(MIGRACAO_1_2, MIGRACAO_2_4, MIGRACAO_4_5)
-                    .fallbackToDestructiveMigrationFrom(true, 3)
-                    .build()
-                    .also { instancia = it }
+                instancia ?: criar(context).also { instancia = it }
             }
+
+        internal fun criar(context: Context): AppDatabase =
+            Room.databaseBuilder(
+                context.applicationContext,
+                AppDatabase::class.java,
+                "beachday.db"
+            )
+                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_4, MIGRACAO_4_5, MIGRACAO_5_6)
+                .fallbackToDestructiveMigrationFrom(true, 3)
+                .build()
     }
 }

@@ -19,10 +19,9 @@ interface PraiaDao {
     @Query("""
         SELECT * FROM Praia
         WHERE (:regiao IS NULL OR regiao = :regiao)
-        AND nome LIKE '%' || :pesquisa || '%'
         ORDER BY nome
     """)
-    fun pesquisar(pesquisa: String, regiao: String?): Flow<List<Praia>>
+    fun daRegiao(regiao: String?): Flow<List<Praia>>
 
     @Query("SELECT * FROM Praia WHERE id = :id")
     fun obter(id: Int): Flow<Praia?>
@@ -30,11 +29,14 @@ interface PraiaDao {
     @Query("SELECT COUNT(*) FROM Praia WHERE idLocalTempo IS NULL")
     suspend fun contarSemAssociacao(): Int
 
+    @Query("SELECT id FROM Praia")
+    suspend fun idsPraias(): List<Int>
+
     @Query("SELECT * FROM Praia")
     suspend fun listarTodas(): List<Praia>
 
-    @Update
-    suspend fun atualizarTodas(praias: List<Praia>)
+    @Update(entity = Praia::class)
+    suspend fun atualizarAssociacoes(praias: List<AssociacaoIpma>)
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun guardarTempo(dados: List<CacheTempo>)
@@ -61,11 +63,15 @@ interface PraiaDao {
     @Query("SELECT * FROM CacheMar WHERE dia = :hoje")
     fun marDoDia(hoje: String): Flow<List<CacheMar>>
 
-    @Query("SELECT MAX(atualizadoEm) FROM CacheTempo")
-    fun ultimaAtualizacao(): Flow<Long?>
-
-    @Query("SELECT MAX(atualizadoEm) FROM CacheTempo")
-    suspend fun ultimaAtualizacaoAgora(): Long?
+    // A mais antiga: se uma atualização parou a meio, ainda há dados com esta hora
+    @Query("""
+        SELECT MIN(atualizadoEm) FROM (
+            SELECT atualizadoEm FROM CacheTempo WHERE dia = :hoje
+            UNION ALL
+            SELECT atualizadoEm FROM CacheMar WHERE dia = :hoje
+        )
+    """)
+    fun ultimaAtualizacao(hoje: String): Flow<Long?>
 
     @Query("SELECT MAX(atualizadoEm) FROM CacheTempo WHERE idLocal = :id")
     suspend fun atualizacaoTempo(id: Int): Long?
@@ -87,6 +93,9 @@ interface PraiaDao {
 
     @Query("SELECT * FROM Visita")
     suspend fun todasVisitas(): List<Visita>
+
+    @Query("SELECT * FROM Visita WHERE id = :id")
+    suspend fun obterVisita(id: Int): Visita?
 
     @Query("DELETE FROM Visita WHERE id = :id")
     suspend fun apagarVisita(id: Int)

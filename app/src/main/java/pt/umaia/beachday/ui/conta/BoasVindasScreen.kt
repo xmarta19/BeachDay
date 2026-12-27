@@ -5,19 +5,23 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.PersonAdd
@@ -90,95 +94,108 @@ fun BoasVindasScreen(
                 .background(Color.White.copy(alpha = 0.04f))
         )
 
-        Column(
-            modifier = Modifier
+        // Ocupa o ecrã todo e, se não couber (letra grande, ecrã pequeno), faz scroll
+        BoxWithConstraints(
+            Modifier
                 .fillMaxSize()
                 .statusBarsPadding()
                 .navigationBarsPadding()
-                .padding(horizontal = 24.dp, vertical = 24.dp)
         ) {
-            Spacer(Modifier.weight(1f))
-
-            Box(
+            val alturaEcra = maxHeight
+            Column(
                 modifier = Modifier
-                    .size(72.dp)
-                    .clip(RoundedCornerShape(22.dp))
-                    .background(cores.topoChip),
-                contentAlignment = Alignment.Center
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .heightIn(min = alturaEcra)
+                    .padding(horizontal = 24.dp, vertical = 24.dp),
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                Image(
-                    painter = painterResource(R.drawable.logo_beachday),
-                    contentDescription = null,
-                    modifier = Modifier.size(56.dp)
-                )
+                Spacer(Modifier.height(0.dp))
+
+                Column {
+                    Box(
+                        modifier = Modifier
+                            .size(72.dp)
+                            .clip(RoundedCornerShape(22.dp))
+                            .background(cores.topoChip),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Image(
+                            painter = painterResource(R.drawable.logo_beachday),
+                            contentDescription = null,
+                            modifier = Modifier.size(56.dp)
+                        )
+                    }
+
+                    Spacer(Modifier.height(24.dp))
+                    Text(
+                        text = "BeachDay",
+                        style = MaterialTheme.typography.headlineMedium.copy(
+                            fontSize = 40.sp,
+                            lineHeight = 44.sp,
+                            fontWeight = FontWeight.Bold
+                        ),
+                        color = cores.topoTexto
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        text = "A melhor praia para ir hoje, com a previsão do IPMA.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = cores.topoTextoSecundario
+                    )
+
+                    Spacer(Modifier.height(20.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Etiqueta("Nota de 0 a 10", fundo = cores.topoChip, cor = cores.topoTexto)
+                        Etiqueta("3 dias", fundo = cores.topoChip, cor = cores.topoTexto)
+                        Etiqueta("Perfis", fundo = cores.topoChip, cor = cores.topoTexto)
+                    }
+                }
+
+                Column(Modifier.padding(top = 24.dp)) {
+                    BotaoEntrada(
+                        texto = "Iniciar sessão",
+                        icone = Icons.Outlined.AccountCircle,
+                        principal = true,
+                        aCarregar = aCarregar,
+                        onClick = { viewModel.abrirFolha(Folha.ENTRAR) }
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    BotaoEntrada(
+                        texto = "Criar conta",
+                        icone = Icons.Outlined.PersonAdd,
+                        principal = false,
+                        aCarregar = false,
+                        ativo = !aCarregar,
+                        onClick = { viewModel.abrirFolha(Folha.CRIAR) }
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    TextButton(
+                        onClick = onConvidado,
+                        enabled = !aCarregar,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = "Continuar como convidado",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = cores.topoTexto
+                        )
+                    }
+                    Text(
+                        text = "Como convidado, os dados ficam só neste telemóvel. " +
+                            "Podes iniciar sessão mais tarde no ícone de pessoa, no topo.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = cores.topoTextoSecundario,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
             }
-
-            Spacer(Modifier.height(24.dp))
-            Text(
-                text = "BeachDay",
-                style = MaterialTheme.typography.headlineMedium.copy(
-                    fontSize = 40.sp,
-                    lineHeight = 44.sp,
-                    fontWeight = FontWeight.Bold
-                ),
-                color = cores.topoTexto
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = "A melhor praia para ir hoje, com a previsão do IPMA.",
-                style = MaterialTheme.typography.bodyLarge,
-                color = cores.topoTextoSecundario
-            )
-
-            Spacer(Modifier.height(20.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Etiqueta("Nota de 0 a 10", fundo = cores.topoChip, cor = cores.topoTexto)
-                Etiqueta("3 dias", fundo = cores.topoChip, cor = cores.topoTexto)
-                Etiqueta("Perfis", fundo = cores.topoChip, cor = cores.topoTexto)
-            }
-
-            Spacer(Modifier.weight(1f))
-
-
-            BotaoEntrada(
-                texto = "Iniciar sessão",
-                icone = Icons.Outlined.AccountCircle,
-                principal = true,
-                aCarregar = aCarregar,
-                onClick = { viewModel.abrirFolha(Folha.ENTRAR) }
-            )
-            Spacer(Modifier.height(10.dp))
-            BotaoEntrada(
-                texto = "Criar conta",
-                icone = Icons.Outlined.PersonAdd,
-                principal = false,
-                aCarregar = false,
-                ativo = !aCarregar,
-                onClick = { viewModel.abrirFolha(Folha.CRIAR) }
-            )
-            Spacer(Modifier.height(6.dp))
-            TextButton(
-                onClick = onConvidado,
-                enabled = !aCarregar,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(
-                    text = "Continuar como convidado",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = cores.topoTexto
-                )
-            }
-            Text(
-                text = "Como convidado, os dados ficam só neste telemóvel. " +
-                    "Podes iniciar sessão mais tarde no ícone de pessoa, no topo.",
-                style = MaterialTheme.typography.bodySmall,
-                color = cores.topoTextoSecundario,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth()
-            )
         }
     }
-
 }
 
 @Composable

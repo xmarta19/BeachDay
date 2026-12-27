@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
@@ -59,10 +60,12 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -222,11 +225,13 @@ fun AvatarPessoa(
 fun AvatarConta(
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier,
-    tamanho: Dp = 42.dp
+    tamanho: Dp = 42.dp,
+    // Por predefinição usa as cores do topo escuro
+    fundo: Color = BeachDay.cores.topoChip,
+    corIcone: Color = BeachDay.cores.topoTexto
 ) {
     val utilizador by remember { utilizadorAtual() }
         .collectAsState(initial = GestorContas.authAtiva?.currentUser)
-    val cores = BeachDay.cores
 
     val foto = utilizador?.let { conta ->
         (conta.providerData.firstOrNull { it.providerId == GoogleAuthProvider.PROVIDER_ID }?.photoUrl
@@ -244,13 +249,13 @@ fun AvatarConta(
     val conta = utilizador
     if (conta == null) {
         Box(
-            modifier = comToque.background(cores.topoChip),
+            modifier = comToque.background(fundo),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 Icons.Outlined.Person,
                 contentDescription = null,
-                tint = cores.topoTexto,
+                tint = corIcone,
                 modifier = Modifier.size(tamanho * 0.48f)
             )
         }
@@ -270,6 +275,8 @@ fun CabecalhoTitulo(titulo: String, subtitulo: String, onAbrirConta: () -> Unit)
             Text(titulo, style = MaterialTheme.typography.headlineMedium)
             Text(
                 text = subtitulo,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
                 style = MaterialTheme.typography.bodyMedium,
                 color = BeachDay.cores.topoTextoSecundario
             )
@@ -286,6 +293,8 @@ fun Segmentado(
     modifier: Modifier = Modifier
 ) {
     val cores = BeachDay.cores
+    // Com letra muito grande, "Amanhã · 7" não cabe numa linha: a nota passa para baixo
+    val duasLinhas = LocalDensity.current.fontScale > 1.4f
 
     Row(
         modifier = modifier
@@ -311,10 +320,11 @@ fun Segmentado(
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = texto,
+                    text = if (duasLinhas) texto.replace(" · ", "\n") else texto,
                     style = MaterialTheme.typography.labelMedium,
                     color = if (ativa) cores.topoTexto else cores.topoTextoSecundario,
-                    maxLines = 1,
+                    textAlign = TextAlign.Center,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
             }
@@ -389,7 +399,11 @@ fun AnelNota(nota: Int?, modifier: Modifier = Modifier) {
     val cor = coresNota(nota).first()
     val cores = BeachDay.cores
 
-    Box(modifier.size(92.dp), contentAlignment = Alignment.Center) {
+    // Com letra grande o anel cresce um pouco, para o texto caber lá dentro
+    val escalaLetra = LocalDensity.current.fontScale.coerceIn(1f, 2f)
+    val tamanho = 92.dp * (1f + (escalaLetra - 1f) * 0.35f)
+
+    Box(modifier.size(tamanho), contentAlignment = Alignment.Center) {
         Canvas(Modifier.fillMaxSize()) {
             val traco = 8.dp.toPx()
             val inicio = Offset(traco / 2, traco / 2)
@@ -432,7 +446,9 @@ fun CartaoRanking(
     posicao: Int,
     item: PraiaRanking,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    foraDoPerfil: Boolean = false,
+    aCarregar: Boolean = false
 ) {
     val tipo = if (item.praia.tipo == "fluvial") " · Fluvial" else ""
 
@@ -462,6 +478,13 @@ fun CartaoRanking(
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
+            if (foraDoPerfil || item.nota == null && !aCarregar) {
+                Text(
+                    text = if (foraDoPerfil) "Fora do perfil" else "Sem dados",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.85f)
+                )
+            }
             if (item.avisoGrave) {
                 Etiqueta(
                     texto = "Aviso do IPMA",
@@ -473,9 +496,10 @@ fun CartaoRanking(
         }
         Box(
             modifier = Modifier
-                .size(64.dp)
+                .sizeIn(minWidth = 64.dp, minHeight = 64.dp)
                 .clip(CircleShape)
-                .background(Color.White.copy(alpha = 0.2f)),
+                .background(Color.White.copy(alpha = 0.2f))
+                .padding(4.dp),
             contentAlignment = Alignment.Center
         ) {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -587,16 +611,15 @@ fun BotaoSecundario(
 private data class Separador(
     val rota: String,
     val nome: String,
-    val icone: ImageVector,
-    val rotas: Set<String>
+    val icone: ImageVector
 )
 
 private val separadores = listOf(
-    Separador("dias", "Praias", Icons.Outlined.Home, setOf("dias", "praias", "praia/{id}")),
-    Separador("favoritas", "Favoritas", Icons.Outlined.StarBorder, setOf("favoritas")),
-    Separador("historico", "Histórico", Icons.Outlined.History, setOf("historico")),
-    Separador("perfil", "Perfis", Icons.Outlined.Tune, setOf("perfil")),
-    Separador("definicoes", "Definições", Icons.Outlined.Settings, setOf("definicoes"))
+    Separador("dias", "Praias", Icons.Outlined.Home),
+    Separador("favoritas", "Favoritas", Icons.Outlined.StarBorder),
+    Separador("historico", "Histórico", Icons.Outlined.History),
+    Separador("perfil", "Perfis", Icons.Outlined.Tune),
+    Separador("definicoes", "Definições", Icons.Outlined.Settings)
 )
 
 @Composable
@@ -621,7 +644,7 @@ fun NavegacaoInferior(rotaAtual: String?, onAbrir: (String) -> Unit) {
                 .padding(8.dp)
         ) {
             separadores.forEach { separador ->
-                val ativo = rotaAtual in separador.rotas
+                val ativo = rotaAtual == separador.rota
                 Column(
                     modifier = Modifier
                         .weight(1f)
@@ -680,6 +703,10 @@ fun textoAtualizacao(instante: Long?): String {
     val formato = SimpleDateFormat("dd/MM 'às' HH:mm", Portugues)
     return "Atualizado: ${formato.format(Date(instante))}"
 }
+
+/** Limita o texto sem partir um emoji a meio. */
+fun cortar(texto: String, maximo: Int): String =
+    texto.take(maximo).let { if (texto.length > maximo && it.last().isHighSurrogate()) it.dropLast(1) else it }
 
 fun String.maiuscula(): String = replaceFirstChar { it.titlecase(Portugues) }
 

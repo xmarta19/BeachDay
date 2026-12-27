@@ -5,35 +5,36 @@ import retrofit2.converter.gson.GsonConverterFactory
 import retrofit2.http.GET
 import retrofit2.http.Path
 
-data class RespostaLocais(val data: List<LocalIpma>)
+// Tudo o que vem do IPMA pode faltar: o Gson põe null mesmo que o tipo não o permita
+data class RespostaLocais(val data: List<LocalIpma>?)
 
 data class LocalIpma(
     val globalIdLocal: Int,
-    val local: String,
-    val idAreaAviso: String,
-    val latitude: String,
-    val longitude: String
+    val local: String?,
+    val idAreaAviso: String?,
+    val latitude: String?,
+    val longitude: String?
 )
 
-data class RespostaTempo(val data: List<PrevisaoTempo>)
+data class RespostaTempo(val data: List<PrevisaoTempo>?)
 
 data class PrevisaoTempo(
-    val forecastDate: String,
-    val tMax: String,
-    val precipitaProb: String,
+    val forecastDate: String?,
+    val tMax: String?,
+    val precipitaProb: String?,
     val classWindSpeed: Int,
     val predWindDir: String?
 )
 
 data class RespostaMar(
-    val forecastDate: String,
-    val data: List<PrevisaoMar>
+    val forecastDate: String?,
+    val data: List<PrevisaoMar>?
 )
 
 data class PrevisaoMar(
     val globalIdLocal: Int,
-    val totalSeaMax: String,
-    val sstMax: String
+    val totalSeaMax: String?,
+    val sstMax: String?
 )
 
 data class AvisoIpma(

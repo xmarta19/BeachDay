@@ -27,6 +27,8 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -66,7 +68,8 @@ fun FolhaConta(viewModel: ContaViewModel) {
     val cores = BeachDay.cores
 
     val alvo = contaAlvo.takeIf { aberta == Folha.CONTA }
-    var email by rememberSaveable(aberta, alvo?.email) { mutableStateOf(alvo?.email.orEmpty()) }
+    // O email mantém-se ao trocar entre "Iniciar sessão" e "Criar conta"
+    var email by rememberSaveable(alvo?.email) { mutableStateOf(alvo?.email.orEmpty()) }
     var password by rememberSaveable(aberta, alvo?.email) { mutableStateOf("") }
     var verPassword by remember { mutableStateOf(false) }
     val criar = aberta == Folha.CRIAR
@@ -80,6 +83,7 @@ fun FolhaConta(viewModel: ContaViewModel) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
                 .navigationBarsPadding()
                 .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -100,6 +104,8 @@ fun FolhaConta(viewModel: ContaViewModel) {
                     Column(Modifier.weight(1f)) {
                         Text(
                             text = alvo.nome ?: alvo.email.substringBefore("@"),
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.titleSmall,
                             color = cores.texto
                         )

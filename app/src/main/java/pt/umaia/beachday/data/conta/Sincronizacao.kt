@@ -1,28 +1,60 @@
 package pt.umaia.beachday.data.conta
 
-import pt.umaia.beachday.domain.ICONE_PREDEFINIDO
-import pt.umaia.beachday.domain.TIPO_PRAIA_MAR
-import pt.umaia.beachday.domain.TIPO_PRAIA_TODAS
 import android.content.Context
 import android.util.Log
 import androidx.core.content.edit
 import androidx.room.withTransaction
 import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseException
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
-import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.DocumentReference
+import com.google.firebase.firestore.FieldPath
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Source
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
-import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
 import pt.umaia.beachday.data.local.AppDatabase
-import pt.umaia.beachday.data.local.PerfilUtilizador
-import pt.umaia.beachday.data.local.Visita
+
+/** A nuvem não respondeu a tempo. */
+class SemLigacaoNuvem : Exception()
+
+/** Há alterações que ainda não chegaram à nuvem e que se perdiam ao terminar sessão. */
+class AlteracoesPorEnviar : Exception()
+
+/** A sessão expirou e os dados do telemóvel são dessa conta: não podem passar para outra. */
+class DadosDeOutraConta : Exception()
+
+// Partilhados por todos os ecrãs. O primeiro evita duas sincronizações ao mesmo tempo,
+// o segundo evita mudar os dados do telemóvel a meio de uma.
+private val trincoSincronizacao = Mutex()
+private val trincoDados = Mutex()
+
+/** Envia uma alteração para a nuvem sem tocar no resto da cópia. */
+internal fun enviar(documento: DocumentReference, alteracao: Alteracao) {
+    val valor = alteracao.valor ?: FieldValue.delete()
+    documento.set(
+        mapOf(
+            alteracao.campo to mapOf(alteracao.chave to valor),
+            "atualizadoEm" to System.currentTimeMillis()
+        ),
+        // Só mexe neste item: o resto da cópia fica como está
+        SetOptions.mergeFieldPaths(
+            listOf(
+                FieldPath.of(alteracao.campo, alteracao.chave),
+                FieldPath.of("atualizadoEm")
+            )
+        )
+    ).addOnFailureListener { Log.e("BeachDay", "A nuvem recusou a alteração", it) }
+}
 
 class Sincronizacao(context: Context) {
     private val baseDados = AppDatabase.obter(context)
@@ -33,6 +65,19 @@ class Sincronizacao(context: Context) {
     init {
         GestorContas.iniciar(context)
     }
+
+    /** Conta a que pertencem os dados do telemóvel, depois de juntos com a nuvem. */
+    private var uidSincronizado: String?
+        get() = preferencias.getString("uidSincronizado", null)
+        set(valor) = preferencias.edit { putString("uidSincronizado", valor) }
+
+    /**
+     * Itens ("campo/chave") mudados que a nuvem ainda não confirmou.
+     * Se a sessão expirar, são enviados quando a mesma conta voltar a entrar.
+     */
+    private var porEnviar: Set<String>
+        get() = preferencias.getStringSet("porEnviar", emptySet()).orEmpty().toSet()
+        set(valor) = preferencias.edit { putStringSet("porEnviar", valor) }
 
     // Conta ativa (muda quando se muda de conta)
     private val utilizador: FirebaseUser?
@@ -67,23 +112,39 @@ class Sincronizacao(context: Context) {
     val sessaoAtual: String?
         get() = GestorContas.ativa.value?.name
 
+    /** O Firebase terminou a sessão sozinho (password mudada, conta apagada noutro lado...). */
+    val sessaoExpirada: Boolean
+        get() = GestorContas.ativa.value != null && utilizador == null
+
     // ---------- Iniciar sessão ----------
 
-    suspend fun entrar(email: String, password: String) {
-        iniciarSessao(email) { auth -> auth.signInWithEmailAndPassword(email, password).await() }
-    }
+    // As três devolvem false se a sessão ficou iniciada mas os dados ainda não chegaram da nuvem
 
-    suspend fun entrarComGoogle(idToken: String, email: String) {
+    suspend fun entrar(email: String, password: String): Boolean =
+        iniciarSessao(email) { auth -> auth.signInWithEmailAndPassword(email, password).await() }
+
+    suspend fun entrarComGoogle(idToken: String, email: String): Boolean =
         iniciarSessao(email) { auth ->
             auth.signInWithCredential(GoogleAuthProvider.getCredential(idToken, null)).await()
         }
-    }
 
-    suspend fun criarConta(email: String, password: String) {
+    /** Cria a conta e devolve se o email de confirmação foi enviado. */
+    suspend fun criarConta(email: String, password: String): Boolean {
+        // Uma conta nova nunca é a dona dos dados. Vê-se antes, para não criar a conta em vão
+        if (sessaoExpirada && uidSincronizado != null) throw DadosDeOutraConta()
+
+        var emailEnviado = false
         iniciarSessao(null) { auth ->
             auth.createUserWithEmailAndPassword(email, password).await()
-            auth.currentUser?.sendEmailVerification()?.await()
+            // A conta já existe: se o email falhar, pode ser pedido outra vez no painel
+            try {
+                auth.currentUser?.sendEmailVerification()?.await()
+                emailEnviado = true
+            } catch (e: FirebaseException) {
+                Log.w("BeachDay", "O email de confirmação não foi enviado", e)
+            }
         }
+        return emailEnviado
     }
 
     /**
@@ -91,7 +152,8 @@ class Sincronizacao(context: Context) {
      * usa a sessão que já existia para esse email ou cria uma nova.
      * Se falhar (password errada...), a conta ativa continua a mesma.
      */
-    private suspend fun iniciarSessao(email: String?, entrar: suspend (FirebaseAuth) -> Unit) {
+    private suspend fun iniciarSessao(email: String?, entrar: suspend (FirebaseAuth) -> Unit): Boolean {
+        guardarContaAtual()
         val existente = email?.let { GestorContas.sessaoCom(it) }
         val app = existente ?: GestorContas.novaSessao()
         try {
@@ -100,7 +162,16 @@ class Sincronizacao(context: Context) {
             if (existente == null) GestorContas.esquecer(app)
             throw e
         }
-        mudarPara(app)
+        try {
+            return mudarPara(app)
+        } catch (e: Exception) {
+            // Não chegou a mudar de conta: a sessão nova não fica perdida no telemóvel
+            if (existente == null && sessaoAtual != app.name) {
+                FirebaseAuth.getInstance(app).signOut()
+                GestorContas.esquecer(app)
+            }
+            throw e
+        }
     }
 
     /** Sessão que ainda está iniciada para esta conta (para mudar sem password). */
@@ -113,32 +184,63 @@ class Sincronizacao(context: Context) {
 
     /**
      * Muda a conta ativa sem perder dados:
-     * 1. Envia para a nuvem os dados da conta que estava ativa.
-     * 2. Ativa a outra conta.
-     * 3. Limpa do telemóvel os dados da conta anterior.
-     * 4. Junta os dados da conta nova (e os do convidado, se não havia conta).
+     * 1. Confirma que os dados da conta que estava ativa estão na nuvem.
+     * 2. Ativa a outra conta e limpa do telemóvel os dados da anterior.
+     * 3. Traz os dados da conta nova (e junta os do convidado, se não havia conta).
+     *
+     * Se o passo 3 falhar, a conta fica ativa na mesma e devolve false:
+     * a app volta a tentar quando abrir ou quando houver rede.
      */
-    suspend fun mudarPara(app: FirebaseApp) {
-        val anterior = GestorContas.ativa.value
-        if (anterior?.name == app.name) {
-            juntarDados()
-            return
+    suspend fun mudarPara(app: FirebaseApp): Boolean {
+        if (GestorContas.ativa.value?.name != app.name) {
+            guardarContaAtual()
+            trincoDados.withLock {
+                val tinhaConta = utilizador != null
+                // Se a sessão expirou sozinha, os dados continuam a ser dessa conta
+                val dono = uidSincronizado
+                val novo = FirebaseAuth.getInstance(app).currentUser?.uid
+                if (!tinhaConta && dono != null && dono != novo) throw DadosDeOutraConta()
+                GestorContas.ativar(app)
+                when {
+                    tinhaConta -> limparDadosLocais()
+                    dono != null -> enviarPendentes()
+                }
+            }
         }
-        val tinhaConta = utilizador != null
-        if (tinhaConta) enviarComLimite()
-        GestorContas.ativar(app)
-        if (tinhaConta) limparDadosLocais()
-        juntarDados()
+        return try {
+            sincronizar()
+            true
+        } catch (e: SemLigacaoNuvem) {
+            Log.w("BeachDay", "Sessão iniciada, mas a nuvem não respondeu", e)
+            false
+        } catch (e: FirebaseException) {
+            Log.w("BeachDay", "Sessão iniciada, mas não foi possível sincronizar", e)
+            false
+        }
     }
 
-    private suspend fun enviarComLimite() {
-        try {
-            withTimeout(5.seconds) { enviar(esperar = true) }
-        } catch (e: TimeoutCancellationException) {
-            // Sem rede: o Firestore guarda o envio e manda-o mais tarde
-            Log.i("BeachDay", "Envio para a nuvem adiado", e)
+    // A mesma conta voltou a entrar: envia só o que a nuvem não chegou a receber
+    private suspend fun enviarPendentes() {
+        val documento = documento() ?: return
+        val copia = lerTelemovel()
+        porEnviar.forEach { item ->
+            val (campo, chave) = item.split("/", limit = 2)
+            enviar(documento, alteracaoAtual(copia, campo, chave))
         }
     }
+
+    /** Se os dados da conta ativa ainda não foram juntos com a nuvem, junta-os antes de sair dela. */
+    private suspend fun guardarContaAtual() {
+        val uid = utilizador?.uid ?: return
+        if (uidSincronizado != uid) sincronizar()
+    }
+
+    /** Espera um pouco que a nuvem receba tudo. Devolve false se ainda faltar alguma coisa. */
+    private suspend fun tudoEnviado(app: FirebaseApp): Boolean =
+        withTimeoutOrNull(5.seconds) {
+            FirebaseFirestore.getInstance(app).waitForPendingWrites().await()
+            true
+        } ?: false
 
     // ---------- Conta ativa ----------
 
@@ -153,19 +255,27 @@ class Sincronizacao(context: Context) {
 
     /** Apaga a cópia no Firestore, a conta no Firebase e os dados da conta neste telemóvel. */
     suspend fun apagarConta() {
-        val app = GestorContas.ativa.value ?: return
-        val conta = utilizador ?: return
-        documento()?.delete()?.await()
-        try {
-            conta.delete().await()
-        } catch (e: FirebaseAuthRecentLoginRequiredException) {
-            // A conta não foi apagada: volta a pôr a cópia na nuvem
-            enviar(esperar = true)
-            throw e
+        // Com os dois trincos, nenhuma sincronização volta a criar a cópia a meio
+        trincoSincronizacao.withLock {
+            trincoDados.withLock {
+                val app = GestorContas.ativa.value ?: return
+                val conta = utilizador ?: return
+                val documento = documento() ?: return
+                val copia = comLimite { documento.get(Source.SERVER).await() }.data
+                try {
+                    comLimite {
+                        documento.delete().await()
+                        true
+                    }
+                    conta.delete().await()
+                } catch (e: Exception) {
+                    // A conta não foi apagada: volta a pôr a cópia na nuvem
+                    copia?.let { documento.set(it) }
+                    throw e
+                }
+                sairDaConta(app)
+            }
         }
-        GestorContas.ativar(null)
-        GestorContas.esquecer(app)
-        limparDadosLocais()
     }
 
     suspend fun recuperarPassword(email: String) {
@@ -175,19 +285,30 @@ class Sincronizacao(context: Context) {
     /**
      * Termina a sessão da conta ativa. Os dados ficam na nuvem
      * e o telemóvel volta ao modo convidado.
+     * Se houver alterações por enviar, não termina (senão perdiam-se).
      */
     suspend fun terminarSessao() {
         val app = GestorContas.ativa.value ?: return
-        enviarComLimite()
-        FirebaseAuth.getInstance(app).signOut()
+        guardarContaAtual()
+        trincoDados.withLock {
+            if (!tudoEnviado(app)) throw AlteracoesPorEnviar()
+            FirebaseAuth.getInstance(app).signOut()
+            sairDaConta(app)
+        }
+    }
+
+    // Só se chama com o trincoDados fechado
+    private suspend fun sairDaConta(app: FirebaseApp) {
         GestorContas.ativar(null)
-        GestorContas.esquecer(app)
         limparDadosLocais()
+        GestorContas.esquecer(app)
     }
 
     /** Termina a sessão em todas as contas guardadas neste telemóvel. */
     suspend fun terminarTodas() {
-        if (utilizador != null) terminarSessao()
+        if (GestorContas.todas().any { !tudoEnviado(it) }) throw AlteracoesPorEnviar()
+        // Também quando a sessão ativa expirou, para limpar os dados dela
+        if (GestorContas.ativa.value != null) terminarSessao()
         GestorContas.todas().forEach { app ->
             try {
                 FirebaseAuth.getInstance(app).signOut()
@@ -208,6 +329,8 @@ class Sincronizacao(context: Context) {
             perfilDao.apagarTodos()
         }
         preferencias.edit { putInt("idPerfil", 0) }
+        uidSincronizado = null
+        porEnviar = emptySet()
     }
 
     private fun documento(): DocumentReference? {
@@ -220,105 +343,103 @@ class Sincronizacao(context: Context) {
             .document("copia")
     }
 
-    suspend fun juntarDados() {
-        val documento = documento() ?: return
-        val remoto = documento.get().await()
+    // ---------- Sincronização ----------
 
-        if (remoto.exists()) {
-            (remoto.get("favoritas") as? List<*>)?.forEach { valor ->
-                (valor as? Number)?.toInt()?.let { praiaDao.definirFavorita(it, true) }
-            }
-
-            val visitasLocais = praiaDao.todasVisitas()
-            (remoto.get("visitas") as? List<*>)?.forEach { valor ->
-                val mapa = valor as? Map<*, *> ?: return@forEach
-                val idPraia = (mapa["idPraia"] as? Number)?.toInt() ?: return@forEach
-                val data = (mapa["data"] as? Number)?.toLong() ?: return@forEach
-                val jaExiste = visitasLocais.any { it.idPraia == idPraia && it.data == data }
-
-                if (!jaExiste) {
-                    praiaDao.inserirVisita(
-                        Visita(
-                            idPraia = idPraia,
-                            data = data,
-                            nota = (mapa["nota"] as? Number)?.toInt() ?: 3,
-                            comentario = mapa["comentario"] as? String
-                        )
-                    )
-                }
-            }
-
-            val nomesLocais = perfilDao.lista().map { it.nome }
-            (remoto.get("perfis") as? List<*>)?.forEach { valor ->
-                val mapa = valor as? Map<*, *> ?: return@forEach
-                val nome = mapa["nome"] as? String ?: return@forEach
-                if (nome in nomesLocais) return@forEach
-
-                val base = PerfilUtilizador(nome = nome)
-                perfilDao.guardar(
-                    PerfilUtilizador(
-                        nome = nome,
-                        temperaturaMinima = (mapa["temperaturaMinima"] as? Number)?.toDouble()
-                            ?: base.temperaturaMinima,
-                        chuvaMaxima = (mapa["chuvaMaxima"] as? Number)?.toDouble()
-                            ?: base.chuvaMaxima,
-                        ventoMaximo = (mapa["ventoMaximo"] as? Number)?.toInt()
-                            ?: base.ventoMaximo,
-                        marMaximo = (mapa["marMaximo"] as? Number)?.toDouble()
-                            ?: base.marMaximo,
-                        aguaMinima = (mapa["aguaMinima"] as? Number)?.toDouble()
-                            ?: base.aguaMinima,
-                        pontosTemperatura = (mapa["pontosTemperatura"] as? Number)?.toInt() ?: 3,
-                        pontosChuva = (mapa["pontosChuva"] as? Number)?.toInt() ?: 3,
-                        pontosVento = (mapa["pontosVento"] as? Number)?.toInt() ?: 3,
-                        pontosMar = (mapa["pontosMar"] as? Number)?.toInt() ?: 3,
-                        pontosAgua = (mapa["pontosAgua"] as? Number)?.toInt() ?: 3,
-                        // Cópias antigas: um perfil que pedia ondas passa a ser "só mar"
-                        tipoPraia = mapa["tipoPraia"] as? String
-                            ?: if (mapa["marMinimo"] != null) TIPO_PRAIA_MAR else TIPO_PRAIA_TODAS,
-                        icone = mapa["icone"] as? String ?: ICONE_PREDEFINIDO
-                    )
-                )
+    /**
+     * Faz uma alteração no telemóvel e envia para a nuvem só esse item.
+     * Sem rede, o Firestore guarda a alteração e envia-a mais tarde.
+     */
+    suspend fun alterar(mudarLocal: suspend () -> Alteracao?) {
+        val enviada = trincoDados.withLock {
+            val alteracao = mudarLocal() ?: return
+            if (uidSincronizado != null) porEnviar += "${alteracao.campo}/${alteracao.chave}"
+            val documento = documento() ?: return
+            if (uidSincronizado != utilizador?.uid) {
+                false
+            } else {
+                enviar(documento, alteracao)
+                true
             }
         }
-
-        enviar(esperar = true)
+        // A conta ainda não foi junta com a nuvem: tenta agora, e a alteração vai incluída
+        if (!enviada) sincronizar()
     }
 
-    suspend fun enviar(esperar: Boolean) {
-        val documento = documento() ?: return
+    /**
+     * Põe o telemóvel igual à nuvem.
+     * Na primeira vez de cada conta, junta antes os dados que já cá estavam.
+     * Se não houver rede, lança um erro e não muda nada.
+     */
+    suspend fun sincronizar() = trincoSincronizacao.withLock {
+        val documento = documento() ?: return@withLock
+        val uid = utilizador?.uid ?: return@withLock
+        val remoto = comLimite { documento.get(Source.SERVER).await() }
 
-        val dados = mapOf(
-            "favoritas" to praiaDao.idsFavoritas(),
-            "visitas" to praiaDao.todasVisitas().map {
-                mapOf(
-                    "idPraia" to it.idPraia,
-                    "data" to it.data,
-                    "nota" to it.nota,
-                    "comentario" to it.comentario
-                )
-            },
-            "perfis" to perfilDao.lista().map {
-                mapOf(
-                    "nome" to it.nome,
-                    "temperaturaMinima" to it.temperaturaMinima,
-                    "chuvaMaxima" to it.chuvaMaxima,
-                    "ventoMaximo" to it.ventoMaximo,
-                    "marMaximo" to it.marMaximo,
-                    "aguaMinima" to it.aguaMinima,
-                    "pontosTemperatura" to it.pontosTemperatura,
-                    "pontosChuva" to it.pontosChuva,
-                    "pontosVento" to it.pontosVento,
-                    "pontosMar" to it.pontosMar,
-                    "pontosAgua" to it.pontosAgua,
-                    "tipoPraia" to it.tipoPraia,
-                    "icone" to it.icone
-                )
-            },
-            "atualizadoEm" to System.currentTimeMillis()
-        )
+        trincoDados.withLock {
+            // A conta pode ter mudado enquanto se esperava pela rede
+            if (utilizador?.uid != uid) return@withLock
 
-        val tarefa = documento.set(dados)
-        if (esperar) tarefa.await()
+            val primeiraVez = uidSincronizado != uid ||
+                !remoto.exists() || versaoDaCopia(remoto.data) < VERSAO_COPIA
+            val copia = if (primeiraVez) {
+                juntarNaNuvem(documento, uid)
+            } else {
+                // Lida da cache, já inclui as alterações deste telemóvel que ainda não seguiram
+                val dados = documento.get(Source.CACHE).await().data ?: return@withLock
+                lerCopia(dados)
+            }
+            aplicarNoTelemovel(copia)
+            uidSincronizado = uid
+            val app = GestorContas.ativa.value
+            if (porEnviar.isNotEmpty() && app != null && tudoEnviado(app)) porEnviar = emptySet()
+        }
     }
+
+    // A transação garante que dois telemóveis a juntar ao mesmo tempo não se apagam
+    private suspend fun juntarNaNuvem(documento: DocumentReference, uid: String): CopiaNuvem {
+        val dono = uidSincronizado
+        val local = if (dono == null || dono == uid) lerTelemovel() else CopiaNuvem()
+
+        return comLimite {
+            documento.firestore.runTransaction { transacao ->
+                val nuvem = lerCopia(transacao.get(documento).data.orEmpty())
+                val junta = juntar(local, nuvem)
+                transacao.set(
+                    documento,
+                    junta.paraDocumento() + ("atualizadoEm" to System.currentTimeMillis())
+                )
+                junta
+            }.await()
+        }
+    }
+
+    private suspend fun lerTelemovel() = criarCopia(
+        favoritas = praiaDao.idsFavoritas(),
+        visitas = praiaDao.todasVisitas(),
+        perfis = perfilDao.lista()
+    )
+
+    private suspend fun aplicarNoTelemovel(copia: CopiaNuvem) = baseDados.withTransaction {
+        val favoritas = praiaDao.idsFavoritas().toSet()
+        (favoritas - copia.favoritas).forEach { praiaDao.definirFavorita(it, false) }
+        (copia.favoritas - favoritas).forEach { praiaDao.definirFavorita(it, true) }
+
+        val visitas = praiaDao.todasVisitas()
+        val chaves = visitas.map { chaveVisita(it) }.toSet()
+        val praias = praiaDao.idsPraias().toSet()
+        visitas.filter { chaveVisita(it) !in copia.visitas }
+            .forEach { praiaDao.apagarVisita(it.id) }
+        copia.visitas.filterKeys { it !in chaves }.values
+            .filter { it.idPraia in praias }
+            .forEach { praiaDao.inserirVisita(it) }
+
+        val perfis = perfilDao.lista()
+        val novos = perfisComIdLocal(perfis, copia.perfis.values)
+        val idsMantidos = novos.map { it.id }.toSet()
+        perfis.filter { it.id !in idsMantidos }.forEach { perfilDao.apagar(it) }
+        novos.filter { it !in perfis }.forEach { perfilDao.guardar(it) }
+    }
+
+    private suspend fun <T : Any> comLimite(tarefa: suspend () -> T): T =
+        withTimeoutOrNull(15.seconds) { tarefa() } ?: throw SemLigacaoNuvem()
 }

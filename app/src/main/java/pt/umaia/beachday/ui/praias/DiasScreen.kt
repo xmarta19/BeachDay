@@ -13,12 +13,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -41,6 +44,7 @@ import pt.umaia.beachday.R
 import pt.umaia.beachday.domain.NOME_PERFIL_PREDEFINIDO
 import pt.umaia.beachday.domain.PraiaRanking
 import pt.umaia.beachday.ui.comum.AvatarConta
+import pt.umaia.beachday.ui.comum.Aviso
 import pt.umaia.beachday.ui.comum.BotaoAtualizar
 import pt.umaia.beachday.ui.comum.EcraBeachDay
 import pt.umaia.beachday.ui.comum.NotaQuadrado
@@ -70,6 +74,8 @@ fun DiasScreen(
     val aAtualizar by viewModel.aAtualizar.collectAsState()
     val botaoBloqueado by viewModel.botaoBloqueado.collectAsState()
     val temRede by viewModel.temRede.collectAsState()
+    val erro by viewModel.erroAtualizacao.collectAsState()
+    val dias by viewModel.dias.collectAsState()
     val cores = BeachDay.cores
 
     EcraBeachDay(
@@ -132,7 +138,10 @@ fun DiasScreen(
                 Icon(Icons.Outlined.Tune, contentDescription = null, modifier = Modifier.size(16.dp))
                 Text(
                     text = "Perfil: ${perfil?.nome ?: NOME_PERFIL_PREDEFINIDO}",
-                    style = MaterialTheme.typography.labelMedium
+                    style = MaterialTheme.typography.labelMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
                 )
                 Icon(
                     imageVector = Icons.AutoMirrored.Outlined.KeyboardArrowRight,
@@ -149,7 +158,13 @@ fun DiasScreen(
                 .padding(PaddingFolha),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            viewModel.dias.forEachIndexed { indice, dia ->
+            if (!temRede) {
+                Aviso(Icons.Outlined.CloudOff, cores.textoSecundario, "Sem ligação à internet.")
+            } else if (erro != null) {
+                Aviso(Icons.Outlined.ErrorOutline, cores.negativo, erro.orEmpty())
+            }
+
+            dias.forEachIndexed { indice, dia ->
                 val abrir = {
                     viewModel.escolherDia(dia)
                     onEscolherDia()
@@ -159,8 +174,9 @@ fun DiasScreen(
                 } else {
                     CartaoDia(
                         dia = dia,
-                        nome = viewModel.nomeDia(dia).maiuscula(),
+                        nome = viewModel.nomeDia(dia, dias).maiuscula(),
                         melhor = melhores[dia],
+                        aCarregar = aAtualizar,
                         onClick = abrir
                     )
                 }
@@ -185,6 +201,10 @@ fun DiasScreen(
         }
     }
 }
+
+// Só aparece com aviso se todas as praias com nota o tiverem
+private fun textoMelhor(melhor: PraiaRanking): String =
+    if (melhor.avisoGrave) "Aviso do IPMA · ${melhor.praia.nome}" else "Melhor: ${melhor.praia.nome}"
 
 @Composable
 private fun CartaoHoje(dia: String, melhor: PraiaRanking?, onClick: () -> Unit) {
@@ -250,6 +270,13 @@ private fun CartaoHoje(dia: String, melhor: PraiaRanking?, onClick: () -> Unit) 
                     }
                 }
             }
+            if (melhor?.semMar == true) {
+                Text(
+                    text = "Mar: sem dados",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.9f)
+                )
+            }
 
             Row(
                 modifier = Modifier
@@ -260,7 +287,7 @@ private fun CartaoHoje(dia: String, melhor: PraiaRanking?, onClick: () -> Unit) 
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = melhor?.let { "Melhor: ${it.praia.nome}" } ?: "Ver as praias de hoje",
+                    text = melhor?.let { textoMelhor(it) } ?: "Ver as praias de hoje",
                     style = MaterialTheme.typography.titleSmall,
                     color = Color.White,
                     maxLines = 1,
@@ -278,7 +305,13 @@ private fun CartaoHoje(dia: String, melhor: PraiaRanking?, onClick: () -> Unit) 
 }
 
 @Composable
-private fun CartaoDia(dia: String, nome: String, melhor: PraiaRanking?, onClick: () -> Unit) {
+private fun CartaoDia(
+    dia: String,
+    nome: String,
+    melhor: PraiaRanking?,
+    aCarregar: Boolean,
+    onClick: () -> Unit
+) {
     val cores = BeachDay.cores
     val forma = RoundedCornerShape(22.dp)
 
@@ -295,9 +328,10 @@ private fun CartaoDia(dia: String, nome: String, melhor: PraiaRanking?, onClick:
     ) {
         Column(
             modifier = Modifier
-                .size(54.dp)
+                .sizeIn(minWidth = 54.dp, minHeight = 54.dp)
                 .clip(RoundedCornerShape(16.dp))
-                .background(cores.bloco),
+                .background(cores.bloco)
+                .padding(4.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
@@ -315,12 +349,23 @@ private fun CartaoDia(dia: String, nome: String, melhor: PraiaRanking?, onClick:
         ) {
             Text(nome, style = MaterialTheme.typography.titleMedium, color = cores.texto)
             Text(
-                text = melhor?.let { "Melhor: ${it.praia.nome}" } ?: diaSemanaCurto(dia).maiuscula(),
+                text = when {
+                    melhor != null -> textoMelhor(melhor)
+                    aCarregar -> diaSemanaCurto(dia).maiuscula()
+                    else -> "Sem dados"
+                },
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                 color = cores.textoSecundario,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
+            if (melhor?.semMar == true) {
+                Text(
+                    text = "Mar: sem dados",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = cores.textoSecundario
+                )
+            }
         }
 
         NotaQuadrado(melhor?.nota)

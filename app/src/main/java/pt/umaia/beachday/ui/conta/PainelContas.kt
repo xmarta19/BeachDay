@@ -81,6 +81,7 @@ fun PainelContas(viewModel: ContaViewModel) {
     val context = LocalContext.current
     val cores = BeachDay.cores
     var confirmarApagar by remember { mutableStateOf(false) }
+    var confirmarTerminar by remember { mutableStateOf(false) }
     var opcoesAbertas by remember { mutableStateOf(false) }
 
     val email = estado.email
@@ -197,6 +198,13 @@ fun PainelContas(viewModel: ContaViewModel) {
                 }
             }
 
+            if (estado.sessaoExpirada && mensagem == null) {
+                Aviso(
+                    icone = Icons.Outlined.Info,
+                    cor = cores.azul,
+                    texto = "A sessão expirou. Volta a entrar para guardar os dados na nuvem."
+                )
+            }
             mensagem?.let { Aviso(icone = Icons.Outlined.Info, cor = cores.azul, texto = it) }
 
             // ---------- Outras contas ----------
@@ -215,7 +223,7 @@ fun PainelContas(viewModel: ContaViewModel) {
             }
 
             // ---------- Só duas ações gerais, como na Google ----------
-            if (email != null || outrasContas.isNotEmpty()) {
+            if (email != null || estado.sessaoExpirada || outrasContas.isNotEmpty()) {
                 Cartao(preenchimento = PaddingValues(vertical = 4.dp), espaco = 0.dp) {
                     if (email != null) {
                         LinhaAcao(icone = Icons.Outlined.PersonAdd, texto = "Adicionar outra conta", ativo = !aCarregar) {
@@ -226,11 +234,39 @@ fun PainelContas(viewModel: ContaViewModel) {
                     LinhaAcao(
                         icone = Icons.AutoMirrored.Outlined.Logout,
                         texto = "Terminar sessão em todas as contas",
-                        ativo = !aCarregar && (email != null || outrasContas.any { !it.sessaoTerminada })
-                    ) { viewModel.terminarTodas() }
+                        ativo = !aCarregar && (email != null || estado.sessaoExpirada || outrasContas.any { !it.sessaoTerminada })
+                    ) {
+                        if (estado.sessaoExpirada) confirmarTerminar = true else viewModel.terminarTodas()
+                    }
                 }
             }
         }
+    }
+
+    if (confirmarTerminar) {
+        AlertDialog(
+            onDismissRequest = { confirmarTerminar = false },
+            shape = RoundedCornerShape(24.dp),
+            title = { Text("Terminar todas as sessões?") },
+            text = {
+                Text("O que mudaste depois de a sessão expirar não está na nuvem e vai ser apagado.")
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmarTerminar = false
+                        viewModel.terminarTodas()
+                    }
+                ) {
+                    Text("Terminar", color = cores.negativo)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmarTerminar = false }) {
+                    Text("Cancelar")
+                }
+            }
+        )
     }
 
     if (confirmarApagar) {

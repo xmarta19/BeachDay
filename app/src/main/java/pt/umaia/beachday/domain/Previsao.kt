@@ -1,6 +1,10 @@
 package pt.umaia.beachday.domain
 
+import java.text.Normalizer
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import java.util.TimeZone
 import pt.umaia.beachday.data.local.PerfilUtilizador
 import pt.umaia.beachday.data.local.Praia
 import pt.umaia.beachday.data.remote.AvisoIpma
@@ -43,9 +47,23 @@ data class DiaPrevisao(
     val penalizacoes: List<Penalizacao>
 )
 
+/** Número enviado pelo IPMA, ou null se faltar. O IPMA usa -99 para "sem dados". */
+fun numeroIpma(texto: String?): Double? = texto?.toDoubleOrNull()?.takeIf { it > -90 }
+
+private val ACENTOS = Regex("\\p{Mn}+")
+
+/** Texto sem acentos, maiúsculas nem espaços nas pontas, para a pesquisa. */
+fun textoPesquisa(texto: String): String =
+    Normalizer.normalize(texto.trim(), Normalizer.Form.NFD)
+        .replace(ACENTOS, "")
+        .lowercase(Locale.ROOT)
+
 fun orientacaoPraia(praia: Praia): String? = when {
     praia.tipo == "fluvial" -> null
     praia.regiao == "Madeira" || praia.regiao == "Açores" -> null
+    // Costa vicentina e cabo de São Vicente: fica no Algarve, mas está virada a oeste
+    praia.regiao == "Algarve" &&
+        (praia.longitude < -8.97 || praia.longitude < -8.79 && praia.latitude > 37.09) -> "W"
     praia.regiao == "Algarve" -> "S"
     else -> "W"
 }
@@ -232,29 +250,76 @@ fun descricaoVento(classe: Int): String = when (classe) {
 data class PraiaRanking(
     val praia: Praia,
     val nota: Int?,
-    val avisoGrave: Boolean = false
+    val avisoGrave: Boolean = false,
+    /** Falta a previsão do mar: a nota usa só o tempo e pode estar alta demais. */
+    val semMar: Boolean = false
 )
 
-fun avisoAtivoEm(aviso: AvisoIpma, dia: String): Boolean {
-    val inicio = aviso.startTime?.take(10) ?: dia
-    val fim = aviso.endTime?.take(10) ?: dia
-    return inicio <= dia && fim >= dia
+/**
+ * Área de aviso do IPMA (distrito) de uma praia de mar, pela posição na costa.
+ * O local do IPMA mais próximo pode ser de outro distrito, por isso não serve.
+ * Devolve null se a posição não chega para saber (Açores e Porto Santo).
+ */
+fun areaAvisoCosta(praia: Praia): String? {
+    val latitude = praia.latitude
+    val longitude = praia.longitude
+
+    if (praia.regiao == "Açores") return null
+    if (praia.regiao == "Madeira") return when {
+        latitude > 32.95 -> null
+        latitude > 32.765 -> "MCN"
+        else -> "MCS"
+    }
+
+    // Do outro lado do Tejo (Trafaria e Caparica, Barreiro, Alcochete) já é Setúbal
+    val margemSul = (longitude > -9.27 && latitude < 38.69) ||
+        (longitude > -9.08 && latitude < 38.80)
+
+    return when {
+        latitude > 41.613 -> "VCT"
+        latitude > 41.463 -> "BRG"
+        latitude > 41.017 -> "PTO"
+        latitude > 40.51 -> "AVR"
+        latitude > 40.03 -> "CBR"
+        latitude > 39.295 -> "LRA"
+        latitude > 38.67 && !margemSul -> "LSB"
+        latitude > 37.805 -> "STB"
+        latitude > 37.445 -> "BJA"
+        else -> "FAR"
+    }
 }
+
+/** Data e hora atuais no formato dos avisos do IPMA. */
+fun agoraIpma(): String =
+    SimpleDateFormat("yyyy-MM-dd'T'HH:mm:ss", Locale.US)
+        .apply { timeZone = TimeZone.getTimeZone("UTC") }
+        .format(Date())
+
+/** Se o aviso vale nesse dia e ainda não terminou. */
+fun avisoAtivoEm(aviso: AvisoIpma, dia: String, agora: String = agoraIpma()): Boolean {
+    val inicio = aviso.startTime?.take(10) ?: dia
+    val fim = aviso.endTime ?: return inicio <= dia
+    // Um aviso que acaba à meia-noite já não conta para o dia que começa
+    return inicio <= dia && fim > "${dia}T00:00:00" && fim > agora
+}
+
+/** Se o aviso é da zona desta praia. Os de agitação marítima não contam nas fluviais. */
+fun avisoServe(aviso: AvisoIpma, praia: Praia): Boolean =
+    praia.idAreaAviso != null && aviso.idAreaAviso == praia.idAreaAviso &&
+        !(praia.tipo == "fluvial" && aviso.awarenessTypeName == "Agitação Marítima")
 
 fun marcarAvisos(
     lista: List<PraiaRanking>,
     avisos: List<AvisoIpma>,
-    dia: String
+    dia: String,
+    agora: String = agoraIpma()
 ): List<PraiaRanking> {
-    val areasGraves = avisos
+    val graves = avisos
         .filter { it.awarenessLevelID == "orange" || it.awarenessLevelID == "red" }
-        .filter { avisoAtivoEm(it, dia) }
-        .mapNotNull { it.idAreaAviso }
-        .toSet()
+        .filter { avisoAtivoEm(it, dia, agora) }
 
     return lista.map { item ->
-        val area = item.praia.idAreaAviso
-        item.copy(avisoGrave = area != null && area in areasGraves)
+        item.copy(avisoGrave = graves.any { avisoServe(it, item.praia) })
     }.sortedBy { it.avisoGrave }
 }
 

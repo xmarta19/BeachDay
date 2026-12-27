@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+
+    <!-- Evita um clarão branco ao abrir a app com o telemóvel em modo escuro -->
+    <style name="Theme.BeachDay" parent="android:Theme.Material.NoActionBar" />
+</resources>

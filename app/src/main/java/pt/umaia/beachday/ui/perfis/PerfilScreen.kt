@@ -51,6 +51,8 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,13 +68,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.google.gson.Gson
 import java.util.Locale
 import kotlin.math.roundToInt
+import pt.umaia.beachday.data.conta.GestorContas
 import pt.umaia.beachday.data.local.PerfilUtilizador
 import pt.umaia.beachday.domain.NOME_PERFIL_PREDEFINIDO
 import pt.umaia.beachday.domain.PONTOS_MAXIMOS
@@ -88,6 +94,7 @@ import pt.umaia.beachday.ui.comum.EcraBeachDay
 import pt.umaia.beachday.ui.comum.Etiqueta
 import pt.umaia.beachday.ui.comum.PaddingFolha
 import pt.umaia.beachday.ui.comum.Segmentado
+import pt.umaia.beachday.ui.comum.cortar
 import pt.umaia.beachday.ui.praias.PraiasViewModel
 import pt.umaia.beachday.ui.theme.BeachDay
 import pt.umaia.beachday.ui.theme.CorAgua
@@ -105,6 +112,18 @@ private val etiquetasPredefinido = listOf(
     "25 °C ou mais", "Chuva até 15%", "Vento até moderado", "Ondas até 1,5 m", "Água 20 °C+"
 )
 
+private const val TAMANHO_NOME = 30
+
+// Guarda o perfil a ser editado, para não se perder ao mudar de separador ou de tema
+private val guardarEdicao = Saver<PerfilUtilizador?, String>(
+    save = { perfil -> perfil?.let { Gson().toJson(it) } },
+    restore = { Gson().fromJson(it, PerfilUtilizador::class.java) }
+)
+private val guardarPerfil = Saver<PerfilUtilizador, String>(
+    save = { Gson().toJson(it) },
+    restore = { Gson().fromJson(it, PerfilUtilizador::class.java) }
+)
+
 // Opções do seletor de tipo de praia, pela mesma ordem
 private val TIPOS_PRAIA = listOf(TIPO_PRAIA_TODAS, TIPO_PRAIA_MAR, TIPO_PRAIA_FLUVIAL)
 private val NOMES_TIPOS_PRAIA = listOf("Todas", "Mar", "Fluviais")
@@ -119,8 +138,18 @@ fun PerfilScreen(
     val perfis by viewModel.perfis.collectAsState()
     val idPerfil by viewModel.idPerfil.collectAsState()
 
-    var aEditar by remember { mutableStateOf<PerfilUtilizador?>(null) }
+    var aEditar by rememberSaveable(stateSaver = guardarEdicao) { mutableStateOf(null) }
     var aApagar by remember { mutableStateOf<PerfilUtilizador?>(null) }
+
+    // O rascunho é da conta onde foi aberto: se a conta mudar, não pode ser guardado na outra
+    val sessao by GestorContas.ativa.collectAsState()
+    val conta = sessao?.name.orEmpty()
+    var contaEdicao by rememberSaveable { mutableStateOf("") }
+    fun editar(perfil: PerfilUtilizador) {
+        contaEdicao = conta
+        aEditar = perfil
+    }
+    if (aEditar != null && contaEdicao != conta) aEditar = null
 
     // Avisa a app quando o editor abre ou fecha (para bloquear o deslizar entre separadores)
     val editando = aEditar != null
@@ -134,8 +163,11 @@ fun PerfilScreen(
         EditorPerfil(
             inicial = editado,
             onGuardar = {
-                viewModel.guardarPerfil(it)
-                aEditar = null
+                // Toques repetidos em "Guardar perfil" só contam uma vez
+                if (aEditar != null) {
+                    aEditar = null
+                    viewModel.guardarPerfil(it)
+                }
             },
             onCancelar = { aEditar = null },
             modifier = modifier
@@ -183,7 +215,7 @@ fun PerfilScreen(
                     corIcone = icone.cor,
                     escolhido = escolhido,
                     onEscolher = { viewModel.escolherPerfil(perfil.id) },
-                    onEditar = { aEditar = perfil },
+                    onEditar = { editar(perfil) },
                     onApagar = { aApagar = perfil }
                 )
             }
@@ -191,7 +223,7 @@ fun PerfilScreen(
             BotaoTracejado(
                 texto = "Criar perfil",
                 icone = Icons.Outlined.Add,
-                onClick = { aEditar = PerfilUtilizador(nome = "") }
+                onClick = { editar(PerfilUtilizador(nome = "")) }
             )
         }
     }
@@ -275,7 +307,13 @@ private fun CartaoPerfil(
                 )
             }
             Column(Modifier.weight(1f)) {
-                Text(nome, style = MaterialTheme.typography.titleMedium, color = cores.texto)
+                Text(
+                    text = nome,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = cores.texto,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
                 Text(subtitulo, style = MaterialTheme.typography.bodySmall, color = cores.textoSecundario)
             }
             if (onEditar != null) {
@@ -340,8 +378,8 @@ private fun EditorPerfil(
     onCancelar: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    var perfil by remember { mutableStateOf(inicial) }
-    var aberta by remember { mutableStateOf<String?>("temp") }
+    var perfil by rememberSaveable(stateSaver = guardarPerfil) { mutableStateOf(inicial) }
+    var aberta by rememberSaveable { mutableStateOf<String?>("temp") }
     var escolherIcone by remember { mutableStateOf(false) }
     var verAjuda by remember { mutableStateOf(false) }
     val cores = BeachDay.cores
@@ -386,7 +424,7 @@ private fun EditorPerfil(
                 mudarPontos = { perfil = perfil.copy(pontosVento = pontos(it)) }
             )
         )
-        // As praias fluviais não têm ondas
+        // O IPMA não tem dados do mar (ondas e água) para as praias fluviais
         if (perfil.tipoPraia != TIPO_PRAIA_FLUVIAL) {
             add(
                 CondicaoEditor(
@@ -399,18 +437,18 @@ private fun EditorPerfil(
                     mudarPontos = { perfil = perfil.copy(pontosMar = pontos(it)) }
                 )
             )
-        }
-        add(
-            CondicaoEditor(
-                id = "agua", nome = "Temperatura da água", icone = Icons.Outlined.WaterDrop, cor = CorAgua,
-                intervalo = 10f..24f, passos = 13, valor = perfil.aguaMinima.toFloat(),
-                texto = "${perfil.aguaMinima.roundToInt()} °C ou mais",
-                textoMinimo = "10 °C", textoMaximo = "24 °C",
-                pontos = perfil.pontosAgua,
-                mudarValor = { perfil = perfil.copy(aguaMinima = it.roundToInt().toDouble()) },
-                mudarPontos = { perfil = perfil.copy(pontosAgua = pontos(it)) }
+            add(
+                CondicaoEditor(
+                    id = "agua", nome = "Temperatura da água", icone = Icons.Outlined.WaterDrop, cor = CorAgua,
+                    intervalo = 10f..24f, passos = 13, valor = perfil.aguaMinima.toFloat(),
+                    texto = "${perfil.aguaMinima.roundToInt()} °C ou mais",
+                    textoMinimo = "10 °C", textoMaximo = "24 °C",
+                    pontos = perfil.pontosAgua,
+                    mudarValor = { perfil = perfil.copy(aguaMinima = it.roundToInt().toDouble()) },
+                    mudarPontos = { perfil = perfil.copy(pontosAgua = pontos(it)) }
+                )
             )
-        )
+        }
     }
 
     EcraBeachDay(
@@ -487,7 +525,7 @@ private fun EditorPerfil(
                     val corLinha = cores.topoTexto.copy(alpha = 0.3f)
                     BasicTextField(
                         value = perfil.nome,
-                        onValueChange = { perfil = perfil.copy(nome = it) },
+                        onValueChange = { perfil = perfil.copy(nome = cortar(it, TAMANHO_NOME)) },
                         singleLine = true,
                         textStyle = estiloNome,
                         cursorBrush = SolidColor(cores.topoTexto),
@@ -634,7 +672,11 @@ private fun CartaoCondicao(condicao: CondicaoEditor, aberta: Boolean, onAbrir: (
                         value = condicao.valor,
                         onValueChange = condicao.mudarValor,
                         valueRange = condicao.intervalo,
-                        steps = condicao.passos
+                        steps = condicao.passos,
+                        modifier = Modifier.semantics {
+                            contentDescription = condicao.nome
+                            stateDescription = condicao.texto
+                        }
                     )
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(condicao.textoMinimo, style = MaterialTheme.typography.labelSmall, color = cores.textoSecundario)
@@ -870,8 +912,8 @@ private fun etiquetas(perfil: PerfilUtilizador): List<Pair<String, Boolean>> = b
     add(marca("Vento até ${descricaoVento(perfil.ventoMaximo).lowercase()}", perfil.pontosVento))
     if (perfil.tipoPraia != TIPO_PRAIA_FLUVIAL) {
         add(marca("Ondas até ${decimal(perfil.marMaximo)} m", perfil.pontosMar))
+        add(marca("Água ${perfil.aguaMinima.roundToInt()} °C+", perfil.pontosAgua))
     }
-    add(marca("Água ${perfil.aguaMinima.roundToInt()} °C+", perfil.pontosAgua))
 }
 
 private fun decimal(valor: Double): String =

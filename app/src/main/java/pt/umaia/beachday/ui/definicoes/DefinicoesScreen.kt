@@ -109,7 +109,7 @@ fun DefinicoesScreen(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
-                    AvatarConta(onClick = null, tamanho = 44.dp)
+                    AvatarConta(onClick = null, tamanho = 44.dp, fundo = cores.bloco, corIcone = cores.texto)
                     Column(Modifier.weight(1f)) {
                         Text(
                             text = estado.nome?.takeIf { it.isNotBlank() }
@@ -118,10 +118,10 @@ fun DefinicoesScreen(
                             color = cores.texto
                         )
                         Text(
-                            text = estado.email ?: "Inicia sessão para guardar os dados na nuvem.",
+                            text = estado.email ?: "Inicia sessão para guardar na nuvem.",
                             style = MaterialTheme.typography.bodySmall,
                             color = cores.textoSecundario,
-                            maxLines = 1,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis
                         )
                     }
