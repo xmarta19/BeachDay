@@ -36,10 +36,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import pt.umaia.beachday.R
 import pt.umaia.beachday.data.local.Preferencias
 import pt.umaia.beachday.data.local.Tema
 import pt.umaia.beachday.ui.comum.AvatarConta
@@ -65,8 +67,8 @@ fun DefinicoesScreen(
         modifier = modifier,
         cabecalho = {
             CabecalhoTitulo(
-                titulo = "Definições",
-                subtitulo = "Aparência, conta e informação da app.",
+                titulo = stringResource(R.string.definicoes),
+                subtitulo = stringResource(R.string.definicoes_subtitulo),
                 onAbrirConta = { contaViewModel.abrirPainel() }
             )
         }
@@ -78,14 +80,14 @@ fun DefinicoesScreen(
                 .padding(PaddingFolha),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            TituloSeccao("Aparência")
+            TituloSeccao(stringResource(R.string.aparencia))
             Cartao {
-                Text("Tema", style = MaterialTheme.typography.titleSmall, color = cores.texto)
+                Text(stringResource(R.string.tema), style = MaterialTheme.typography.titleSmall, color = cores.texto)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
-                        Triple(Tema.SISTEMA, "Sistema", Icons.Outlined.PhoneAndroid),
-                        Triple(Tema.CLARO, "Claro", Icons.Outlined.LightMode),
-                        Triple(Tema.ESCURO, "Escuro", Icons.Outlined.DarkMode)
+                        Triple(Tema.SISTEMA, stringResource(R.string.tema_sistema), Icons.Outlined.PhoneAndroid),
+                        Triple(Tema.CLARO, stringResource(R.string.tema_claro), Icons.Outlined.LightMode),
+                        Triple(Tema.ESCURO, stringResource(R.string.tema_escuro), Icons.Outlined.DarkMode)
                     ).forEach { (opcao, nome, icone) ->
                         OpcaoTema(
                             nome = nome,
@@ -97,13 +99,13 @@ fun DefinicoesScreen(
                     }
                 }
                 Text(
-                    text = "\"Sistema\" segue o modo claro ou escuro do telemóvel.",
+                    text = stringResource(R.string.tema_explicacao),
                     style = MaterialTheme.typography.bodySmall,
                     color = cores.textoSecundario
                 )
             }
 
-            TituloSeccao("Conta")
+            TituloSeccao(stringResource(R.string.conta))
             Cartao(modifier = Modifier.clickable(role = Role.Button) { contaViewModel.abrirPainel() }) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
@@ -113,12 +115,12 @@ fun DefinicoesScreen(
                     Column(Modifier.weight(1f)) {
                         Text(
                             text = estado.nome?.takeIf { it.isNotBlank() }
-                                ?: estado.email?.substringBefore("@") ?: "Convidado",
+                                ?: estado.email?.substringBefore("@") ?: stringResource(R.string.convidado),
                             style = MaterialTheme.typography.titleSmall,
                             color = cores.texto
                         )
                         Text(
-                            text = estado.email ?: "Inicia sessão para guardar na nuvem.",
+                            text = estado.email ?: stringResource(R.string.inicia_sessao_guardar),
                             style = MaterialTheme.typography.bodySmall,
                             color = cores.textoSecundario,
                             maxLines = 2,
@@ -133,14 +135,14 @@ fun DefinicoesScreen(
                 }
             }
 
-            TituloSeccao("Sobre")
+            TituloSeccao(stringResource(R.string.sobre))
             Cartao(preenchimento = PaddingValues(vertical = 4.dp), espaco = 0.dp) {
-                LinhaInfo(Icons.Outlined.WbSunny, "Previsão do tempo e do mar", "IPMA · api.ipma.pt")
+                LinhaInfo(Icons.Outlined.WbSunny, stringResource(R.string.previsao_tempo_mar), stringResource(R.string.fonte_ipma))
                 HorizontalDivider(color = cores.linha)
-                LinhaInfo(Icons.Outlined.Map, "Mapas", "© OpenStreetMap contributors")
+                LinhaInfo(Icons.Outlined.Map, stringResource(R.string.mapas), stringResource(R.string.creditos_mapa))
             }
             Text(
-                text = "BeachDay · Projeto UMAIA",
+                text = stringResource(R.string.projeto_umaia),
                 style = MaterialTheme.typography.bodySmall,
                 color = cores.textoSecundario,
                 modifier = Modifier

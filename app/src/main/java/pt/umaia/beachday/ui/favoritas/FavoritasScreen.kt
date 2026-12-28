@@ -10,8 +10,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import pt.umaia.beachday.domain.NOME_PERFIL_PREDEFINIDO
+import pt.umaia.beachday.R
 import pt.umaia.beachday.domain.perfilAceitaPraia
 import pt.umaia.beachday.ui.comum.Aviso
 import pt.umaia.beachday.ui.comum.CabecalhoTitulo
@@ -38,8 +39,8 @@ fun FavoritasScreen(
         modifier = modifier,
         cabecalho = {
             CabecalhoTitulo(
-                titulo = "Favoritas",
-                subtitulo = "Notas para ${viewModel.nomeDia(dia, dias)} · perfil ${perfil?.nome ?: NOME_PERFIL_PREDEFINIDO}",
+                titulo = stringResource(R.string.favoritas),
+                subtitulo = stringResource(R.string.favoritas_subtitulo, viewModel.nomeDia(dia, dias), perfil?.nome ?: stringResource(R.string.perfil_predefinido)),
                 onAbrirConta = onAbrirConta
             )
         }
@@ -54,7 +55,7 @@ fun FavoritasScreen(
                     Aviso(
                         icone = Icons.Outlined.StarBorder,
                         cor = CorEstrela,
-                        texto = "Ainda não tens favoritas. Abre uma praia e toca na estrela."
+                        texto = stringResource(R.string.favoritas_vazio)
                     )
                 }
             }

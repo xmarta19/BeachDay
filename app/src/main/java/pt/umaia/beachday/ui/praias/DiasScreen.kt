@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -41,7 +42,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import pt.umaia.beachday.R
-import pt.umaia.beachday.domain.NOME_PERFIL_PREDEFINIDO
 import pt.umaia.beachday.domain.PraiaRanking
 import pt.umaia.beachday.ui.comum.AvatarConta
 import pt.umaia.beachday.ui.comum.Aviso
@@ -104,7 +104,7 @@ fun DiasScreen(
                         )
                     }
                     Text(
-                        text = "BeachDay",
+                        text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Bold)
                     )
                 }
@@ -120,7 +120,7 @@ fun DiasScreen(
             }
 
             Text(
-                text = "Quando vais à praia?",
+                text = stringResource(R.string.quando_vais),
                 style = MaterialTheme.typography.headlineMedium,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -137,7 +137,7 @@ fun DiasScreen(
             ) {
                 Icon(Icons.Outlined.Tune, contentDescription = null, modifier = Modifier.size(16.dp))
                 Text(
-                    text = "Perfil: ${perfil?.nome ?: NOME_PERFIL_PREDEFINIDO}",
+                    text = stringResource(R.string.perfil_atual, perfil?.nome ?: stringResource(R.string.perfil_predefinido)),
                     style = MaterialTheme.typography.labelMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -159,7 +159,7 @@ fun DiasScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             if (!temRede) {
-                Aviso(Icons.Outlined.CloudOff, cores.textoSecundario, "Sem ligação à internet.")
+                Aviso(Icons.Outlined.CloudOff, cores.textoSecundario, stringResource(R.string.sem_ligacao))
             } else if (erro != null) {
                 Aviso(Icons.Outlined.ErrorOutline, cores.negativo, erro.orEmpty())
             }
@@ -183,7 +183,7 @@ fun DiasScreen(
             }
 
             Text(
-                text = "${textoAtualizacao(ultimaAtualizacao)} · Dados do IPMA",
+                text = stringResource(R.string.atualizado_dados_ipma, textoAtualizacao(ultimaAtualizacao)),
                 style = MaterialTheme.typography.bodySmall,
                 color = cores.textoSecundario,
                 textAlign = TextAlign.Center,
@@ -192,7 +192,7 @@ fun DiasScreen(
                     .padding(top = 4.dp)
             )
             Text(
-                text = "O IPMA só tem previsão do mar para 3 dias.",
+                text = stringResource(R.string.mar_so_3_dias),
                 style = MaterialTheme.typography.bodySmall,
                 color = cores.textoSecundario,
                 textAlign = TextAlign.Center,
@@ -203,8 +203,9 @@ fun DiasScreen(
 }
 
 // Só aparece com aviso se todas as praias com nota o tiverem
+@Composable
 private fun textoMelhor(melhor: PraiaRanking): String =
-    if (melhor.avisoGrave) "Aviso do IPMA · ${melhor.praia.nome}" else "Melhor: ${melhor.praia.nome}"
+    if (melhor.avisoGrave) stringResource(R.string.melhor_com_aviso, melhor.praia.nome) else stringResource(R.string.melhor_praia, melhor.praia.nome)
 
 @Composable
 private fun CartaoHoje(dia: String, melhor: PraiaRanking?, onClick: () -> Unit) {
@@ -240,7 +241,7 @@ private fun CartaoHoje(dia: String, melhor: PraiaRanking?, onClick: () -> Unit) 
                     verticalArrangement = Arrangement.spacedBy(4.dp)
                 ) {
                     Text(
-                        text = "HOJE · ${dataCurta(dia).uppercase()}",
+                        text = stringResource(R.string.hoje_data, dataCurta(dia).uppercase()),
                         style = MaterialTheme.typography.labelSmall.copy(
                             fontSize = 12.sp,
                             fontWeight = FontWeight.SemiBold,
@@ -272,7 +273,7 @@ private fun CartaoHoje(dia: String, melhor: PraiaRanking?, onClick: () -> Unit) 
             }
             if (melhor?.semMar == true) {
                 Text(
-                    text = "Mar: sem dados",
+                    text = stringResource(R.string.mar_sem_dados),
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.9f)
                 )
@@ -287,7 +288,7 @@ private fun CartaoHoje(dia: String, melhor: PraiaRanking?, onClick: () -> Unit) 
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = melhor?.let { textoMelhor(it) } ?: "Ver as praias de hoje",
+                    text = melhor?.let { textoMelhor(it) } ?: stringResource(R.string.ver_praias_hoje),
                     style = MaterialTheme.typography.titleSmall,
                     color = Color.White,
                     maxLines = 1,
@@ -352,7 +353,7 @@ private fun CartaoDia(
                 text = when {
                     melhor != null -> textoMelhor(melhor)
                     aCarregar -> diaSemanaCurto(dia).maiuscula()
-                    else -> "Sem dados"
+                    else -> stringResource(R.string.sem_dados)
                 },
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp),
                 color = cores.textoSecundario,
@@ -361,7 +362,7 @@ private fun CartaoDia(
             )
             if (melhor?.semMar == true) {
                 Text(
-                    text = "Mar: sem dados",
+                    text = stringResource(R.string.mar_sem_dados),
                     style = MaterialTheme.typography.bodySmall,
                     color = cores.textoSecundario
                 )

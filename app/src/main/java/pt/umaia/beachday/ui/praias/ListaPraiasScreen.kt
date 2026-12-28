@@ -13,8 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -45,10 +45,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import pt.umaia.beachday.domain.NOME_PERFIL_PREDEFINIDO
+import pt.umaia.beachday.R
 import pt.umaia.beachday.domain.TIPO_PRAIA_MAR
 import pt.umaia.beachday.domain.tipoPraiaDoPerfil
 import pt.umaia.beachday.ui.comum.AvatarConta
@@ -73,7 +74,7 @@ private val regioes = listOf(
 
 // Valores usados no repositório e o texto mostrado no seletor
 private val tipos = listOf("Costeiras", "Fluviais", "Todas")
-private val nomesTipos = listOf("Mar", "Fluviais", "Todas")
+private val nomesTipos = listOf(R.string.tipo_mar, R.string.tipo_fluviais, R.string.tipo_todas)
 
 @Composable
 fun ListaPraiasScreen(
@@ -97,7 +98,7 @@ fun ListaPraiasScreen(
     val perfil by viewModel.perfil.collectAsState()
     val botaoBloqueado by viewModel.botaoBloqueado.collectAsState()
     val erro by viewModel.erroAtualizacao.collectAsState()
-    val nomePerfil = perfil?.nome ?: NOME_PERFIL_PREDEFINIDO
+    val nomePerfil = perfil?.nome ?: stringResource(R.string.perfil_predefinido)
     val tipoDoPerfil = tipoPraiaDoPerfil(perfil)
     val cores = BeachDay.cores
 
@@ -116,7 +117,7 @@ fun ListaPraiasScreen(
     val semDados = ultimaAtualizacao == null && !aAtualizar && (erro != null || !temRede)
     if (semDados) {
         EcraSemDados(
-            motivo = if (!temRede) "Não tens ligação à internet." else erro.orEmpty(),
+            motivo = if (!temRede) stringResource(R.string.nao_tens_ligacao) else erro.orEmpty(),
             podeTentar = temRede,
             onTentar = { viewModel.atualizar() },
             onMudarDia = onMudarDia,
@@ -132,7 +133,7 @@ fun ListaPraiasScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                BotaoRedondo(Icons.AutoMirrored.Outlined.ArrowBack, "Mudar dia", onMudarDia)
+                BotaoRedondo(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.mudar_dia), onMudarDia)
                 Column(
                     Modifier
                         .weight(1f)
@@ -143,7 +144,7 @@ fun ListaPraiasScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = cores.topoTextoSecundario
                     )
-                    Text("Melhores praias", style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.melhores_praias), style = MaterialTheme.typography.titleLarge)
                 }
                 BotaoAtualizar(
                     aAtualizar = aAtualizar,
@@ -161,7 +162,7 @@ fun ListaPraiasScreen(
 
             if (tipoDoPerfil == null) {
                 Segmentado(
-                    opcoes = nomesTipos,
+                    opcoes = nomesTipos.map { stringResource(it) },
                     escolhida = tipos.indexOf(tipo).coerceAtLeast(0),
                     onEscolher = { viewModel.tipo.value = tipos[it] }
                 )
@@ -179,7 +180,7 @@ fun ListaPraiasScreen(
                     Aviso(
                         icone = Icons.Outlined.CloudOff,
                         cor = cores.textoSecundario,
-                        texto = "Sem ligação. A mostrar os últimos dados guardados."
+                        texto = stringResource(R.string.sem_ligacao_lista)
                     )
                 }
             } else if (erro != null) {
@@ -187,7 +188,7 @@ fun ListaPraiasScreen(
                     Aviso(
                         icone = Icons.Outlined.ErrorOutline,
                         cor = cores.negativo,
-                        texto = "Não foi possível atualizar. ${textoAtualizacao(ultimaAtualizacao)}."
+                        texto = stringResource(R.string.nao_atualizou, textoAtualizacao(ultimaAtualizacao))
                     )
                 }
             }
@@ -195,7 +196,7 @@ fun ListaPraiasScreen(
             if (semAvisos) {
                 item {
                     Text(
-                        text = "Não foi possível ver os avisos do IPMA.",
+                        text = stringResource(R.string.sem_avisos_ipma),
                         style = MaterialTheme.typography.bodySmall,
                         color = cores.negativo
                     )
@@ -212,7 +213,7 @@ fun ListaPraiasScreen(
                 ) {
                     SeletorRegiao(regiao) { viewModel.escolherRegiao(it) }
                     Text(
-                        text = if (ranking == null) "" else if (praias.size == 1) "1 praia" else "${praias.size} praias",
+                        text = if (ranking == null) "" else if (praias.size == 1) stringResource(R.string.uma_praia) else stringResource(R.string.numero_praias, praias.size),
                         maxLines = 1,
                         style = MaterialTheme.typography.bodyMedium,
                         color = cores.textoSecundario
@@ -224,13 +225,13 @@ fun ListaPraiasScreen(
                 Text(
                     text = when {
                         tipoDoPerfil == TIPO_PRAIA_MAR ->
-                            "Perfil $nomePerfil: só praias de mar."
+                            stringResource(R.string.perfil_so_mar, nomePerfil)
                         tipoDoPerfil != null ->
-                            "Perfil $nomePerfil: só praias fluviais."
+                            stringResource(R.string.perfil_so_fluviais, nomePerfil)
                         tipo == "Costeiras" ->
-                            "Perfil $nomePerfil. Praias com os mesmos dados do IPMA têm a mesma nota."
+                            stringResource(R.string.perfil_mesma_nota, nomePerfil)
                         else ->
-                            "Perfil $nomePerfil. As praias fluviais não usam os dados do mar."
+                            stringResource(R.string.perfil_fluviais_sem_mar, nomePerfil)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = cores.textoSecundario,
@@ -242,7 +243,7 @@ fun ListaPraiasScreen(
                 item {
                     Cartao {
                         Text(
-                            text = "Nenhuma praia encontrada com estes filtros.",
+                            text = stringResource(R.string.nenhuma_praia),
                             style = MaterialTheme.typography.bodyMedium,
                             color = cores.textoSecundario
                         )
@@ -269,12 +270,12 @@ private fun CampoPesquisa(valor: String, onMudar: (String) -> Unit) {
     OutlinedTextField(
         value = valor,
         onValueChange = onMudar,
-        placeholder = { Text("Pesquisar praia") },
+        placeholder = { Text(stringResource(R.string.pesquisar_praia)) },
         leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
         trailingIcon = if (valor.isNotEmpty()) {
             {
                 IconButton(onClick = { onMudar("") }) {
-                    Icon(Icons.Outlined.Close, contentDescription = "Limpar pesquisa")
+                    Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.limpar_pesquisa))
                 }
             }
         } else {
@@ -325,7 +326,7 @@ private fun SeletorRegiao(regiao: String?, onEscolher: (String?) -> Unit) {
                 modifier = Modifier.size(16.dp)
             )
             Text(
-                text = regiao ?: "Todas as regiões",
+                text = regiao ?: stringResource(R.string.todas_as_regioes),
                 style = MaterialTheme.typography.labelMedium,
                 color = cores.texto,
                 maxLines = 1
@@ -341,7 +342,7 @@ private fun SeletorRegiao(regiao: String?, onEscolher: (String?) -> Unit) {
         DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
             (listOf<String?>(null) + regioes).forEach { opcao ->
                 DropdownMenuItem(
-                    text = { Text(opcao ?: "Todas as regiões") },
+                    text = { Text(opcao ?: stringResource(R.string.todas_as_regioes)) },
                     onClick = {
                         onEscolher(opcao)
                         aberto = false
@@ -374,8 +375,8 @@ private fun EcraSemDados(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                BotaoRedondo(Icons.AutoMirrored.Outlined.ArrowBack, "Mudar dia", onMudarDia)
-                Text("Melhores praias", style = MaterialTheme.typography.titleLarge)
+                BotaoRedondo(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.mudar_dia), onMudarDia)
+                Text(stringResource(R.string.melhores_praias), style = MaterialTheme.typography.titleLarge)
             }
         }
     ) {
@@ -401,7 +402,7 @@ private fun EcraSemDados(
                 )
             }
             Text(
-                text = "Sem dados para mostrar",
+                text = stringResource(R.string.sem_dados_mostrar),
                 style = MaterialTheme.typography.headlineSmall,
                 color = cores.texto
             )
@@ -412,13 +413,13 @@ private fun EcraSemDados(
                 textAlign = TextAlign.Center
             )
             Text(
-                text = "A app precisa de ligar ao IPMA pelo menos uma vez.",
+                text = stringResource(R.string.precisa_ligar_ipma),
                 style = MaterialTheme.typography.bodySmall,
                 color = cores.textoSecundario,
                 textAlign = TextAlign.Center
             )
             BotaoPrincipal(
-                texto = "Tentar outra vez",
+                texto = stringResource(R.string.tentar_outra_vez),
                 onClick = onTentar,
                 ativo = podeTentar,
                 modifier = Modifier.padding(top = 8.dp)

@@ -7,8 +7,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Visibility
@@ -27,8 +29,6 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -37,6 +37,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
@@ -45,6 +46,7 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import pt.umaia.beachday.R
 import pt.umaia.beachday.ui.comum.AvatarPessoa
 import pt.umaia.beachday.ui.comum.Aviso
 import pt.umaia.beachday.ui.comum.BotaoPrincipal
@@ -89,7 +91,7 @@ fun FolhaConta(viewModel: ContaViewModel) {
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             Text(
-                text = if (criar) "Criar conta" else "Iniciar sessão",
+                text = if (criar) stringResource(R.string.criar_conta) else stringResource(R.string.iniciar_sessao),
                 style = MaterialTheme.typography.headlineSmall,
                 color = cores.texto
             )
@@ -129,7 +131,7 @@ fun FolhaConta(viewModel: ContaViewModel) {
                 ) {
                     LogoGoogle(20.dp)
                     Text(
-                        text = "Continuar com Google",
+                        text = stringResource(R.string.continuar_google),
                         style = MaterialTheme.typography.labelLarge,
                         color = cores.texto,
                         modifier = Modifier.padding(start = 8.dp, top = 8.dp, bottom = 8.dp)
@@ -141,14 +143,14 @@ fun FolhaConta(viewModel: ContaViewModel) {
                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     HorizontalDivider(Modifier.weight(1f), color = cores.linhaForte)
-                    Text("ou com email", style = MaterialTheme.typography.bodySmall, color = cores.textoSecundario)
+                    Text(stringResource(R.string.ou_com_email), style = MaterialTheme.typography.bodySmall, color = cores.textoSecundario)
                     HorizontalDivider(Modifier.weight(1f), color = cores.linhaForte)
                 }
 
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it },
-                    label = { Text("Email") },
+                    label = { Text(stringResource(R.string.email)) },
                     singleLine = true,
                     shape = RoundedCornerShape(16.dp),
                     keyboardOptions = KeyboardOptions(
@@ -165,9 +167,9 @@ fun FolhaConta(viewModel: ContaViewModel) {
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = { Text("Password") },
+                label = { Text(stringResource(R.string.password)) },
                 supportingText = if (criar) {
-                    { Text("Pelo menos 6 caracteres") }
+                    { Text(stringResource(R.string.password_minimo)) }
                 } else {
                     null
                 },
@@ -182,7 +184,7 @@ fun FolhaConta(viewModel: ContaViewModel) {
                     IconButton(onClick = { verPassword = !verPassword }) {
                         Icon(
                             imageVector = if (verPassword) Icons.Outlined.VisibilityOff else Icons.Outlined.Visibility,
-                            contentDescription = if (verPassword) "Esconder password" else "Mostrar password"
+                            contentDescription = if (verPassword) stringResource(R.string.esconder_password) else stringResource(R.string.mostrar_password)
                         )
                     }
                 },
@@ -197,10 +199,10 @@ fun FolhaConta(viewModel: ContaViewModel) {
 
             BotaoPrincipal(
                 texto = when {
-                    aCarregar && criar -> "A criar conta..."
-                    aCarregar -> "A iniciar sessão..."
-                    criar -> "Criar conta"
-                    else -> "Iniciar sessão"
+                    aCarregar && criar -> stringResource(R.string.a_criar_conta)
+                    aCarregar -> stringResource(R.string.a_iniciar_sessao)
+                    criar -> stringResource(R.string.criar_conta)
+                    else -> stringResource(R.string.iniciar_sessao)
                 },
                 onClick = {
                     if (criar) viewModel.criarConta(context, email, password)
@@ -217,13 +219,13 @@ fun FolhaConta(viewModel: ContaViewModel) {
             ) {
                 when {
                     alvo != null -> TextButton(onClick = { viewModel.abrirFolha(Folha.ENTRAR) }) {
-                        Text("Usar outra conta", color = cores.textoSecundario)
+                        Text(stringResource(R.string.usar_outra_conta), color = cores.textoSecundario)
                     }
                     criar -> TextButton(onClick = { viewModel.abrirFolha(Folha.ENTRAR) }) {
-                        Text("Já tens conta? Iniciar sessão", color = cores.textoSecundario)
+                        Text(stringResource(R.string.ja_tens_conta), color = cores.textoSecundario)
                     }
                     else -> TextButton(onClick = { viewModel.abrirFolha(Folha.CRIAR) }) {
-                        Text("Criar conta", color = cores.textoSecundario)
+                        Text(stringResource(R.string.criar_conta), color = cores.textoSecundario)
                     }
                 }
                 if (!criar) {
@@ -231,7 +233,7 @@ fun FolhaConta(viewModel: ContaViewModel) {
                         onClick = { viewModel.recuperarPassword(email) },
                         enabled = !aCarregar
                     ) {
-                        Text("Esqueci-me da password", color = cores.textoSecundario)
+                        Text(stringResource(R.string.esqueci_password), color = cores.textoSecundario)
                     }
                 }
             }

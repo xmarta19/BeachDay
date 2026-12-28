@@ -63,6 +63,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -76,15 +77,14 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
+import pt.umaia.beachday.R
 import pt.umaia.beachday.data.local.Praia
 import pt.umaia.beachday.data.remote.AvisoIpma
 import pt.umaia.beachday.domain.Condicao
 import pt.umaia.beachday.domain.DiaPrevisao
-import pt.umaia.beachday.domain.NOME_PERFIL_PREDEFINIDO
+import pt.umaia.beachday.domain.TIPO_PRAIA_MAR
 import pt.umaia.beachday.domain.avisoAtivoEm
 import pt.umaia.beachday.domain.avisoServe
-import pt.umaia.beachday.domain.descricaoVento
-import pt.umaia.beachday.domain.TIPO_PRAIA_MAR
 import pt.umaia.beachday.domain.perfilAceitaPraia
 import pt.umaia.beachday.domain.tipoPraiaDoPerfil
 import pt.umaia.beachday.ui.comum.AnelNota
@@ -96,8 +96,9 @@ import pt.umaia.beachday.ui.comum.Cartao
 import pt.umaia.beachday.ui.comum.EcraBeachDay
 import pt.umaia.beachday.ui.comum.Etiqueta
 import pt.umaia.beachday.ui.comum.PaddingFolha
-import pt.umaia.beachday.ui.comum.cortar
 import pt.umaia.beachday.ui.comum.Segmentado
+import pt.umaia.beachday.ui.comum.cortar
+import pt.umaia.beachday.ui.comum.descricaoVento
 import pt.umaia.beachday.ui.comum.diaSemanaCurto
 import pt.umaia.beachday.ui.comum.maiuscula
 import pt.umaia.beachday.ui.comum.numero
@@ -127,7 +128,7 @@ fun DetalhePraiaScreen(
     if (atual == null) {
         EcraBeachDay(
             modifier = modifier,
-            cabecalho = { BotaoRedondo(Icons.AutoMirrored.Outlined.ArrowBack, "Voltar", onVoltar) }
+            cabecalho = { BotaoRedondo(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.voltar), onVoltar) }
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
@@ -172,7 +173,7 @@ private fun DetalhePraia(
 
     val diaAtual = previsao.find { it.dia == diaEscolhido }
     val nota = diaAtual?.nota
-    val nomePerfil = perfil?.nome ?: NOME_PERFIL_PREDEFINIDO
+    val nomePerfil = perfil?.nome ?: stringResource(R.string.perfil_predefinido)
     val fluvial = praia.tipo == "fluvial"
     val naoAplicavel = !perfilAceitaPraia(perfil, praia)
 
@@ -183,12 +184,12 @@ private fun DetalhePraia(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                BotaoRedondo(Icons.AutoMirrored.Outlined.ArrowBack, "Voltar", onVoltar)
+                BotaoRedondo(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.voltar), onVoltar)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BotaoRedondo(Icons.Outlined.Add, "Registar visita", { aRegistar = true })
+                    BotaoRedondo(Icons.Outlined.Add, stringResource(R.string.registar_visita), { aRegistar = true })
                     BotaoRedondo(
                         icone = if (praia.favorita) Icons.Rounded.Star else Icons.Outlined.StarBorder,
-                        descricao = if (praia.favorita) "Remover das favoritas" else "Adicionar às favoritas",
+                        descricao = if (praia.favorita) stringResource(R.string.remover_favorita) else stringResource(R.string.adicionar_favorita),
                         onClick = { viewModel.definirFavorita(praia.id, !praia.favorita) },
                         cor = if (praia.favorita) CorEstrela else LocalContentColor.current
                     )
@@ -209,13 +210,13 @@ private fun DetalhePraia(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${praia.regiao} · ${if (fluvial) "Fluvial" else "Costeira"}",
+                        text = "${praia.regiao} · ${stringResource(if (fluvial) R.string.fluvial else R.string.costeira)}",
                         style = MaterialTheme.typography.bodyMedium,
                         color = cores.topoTextoSecundario
                     )
                     val corNota = coresNota(nota).first()
                     Etiqueta(
-                        texto = if (naoAplicavel) "Fora do perfil" else textoNota(nota),
+                        texto = if (naoAplicavel) stringResource(R.string.fora_do_perfil) else textoNota(nota),
                         fundo = corNota.copy(alpha = 0.18f),
                         cor = corNota
                     )
@@ -225,8 +226,8 @@ private fun DetalhePraia(
             Segmentado(
                 opcoes = dias.mapIndexed { indice, dia ->
                     val rotulo = when (indice) {
-                        0 -> "Hoje"
-                        1 -> "Amanhã"
+                        0 -> stringResource(R.string.hoje_maiuscula)
+                        1 -> stringResource(R.string.amanha_maiuscula)
                         else -> diaSemanaCurto(dia).maiuscula()
                     }
                     val notaDia = previsao.find { it.dia == dia }?.nota
@@ -250,7 +251,7 @@ private fun DetalhePraia(
 
             if (semAvisos) {
                 Text(
-                    text = "Não foi possível ver os avisos do IPMA.",
+                    text = stringResource(R.string.sem_avisos_ipma),
                     style = MaterialTheme.typography.bodySmall,
                     color = cores.negativo
                 )
@@ -263,32 +264,32 @@ private fun DetalhePraia(
                     icone = Icons.Outlined.Waves,
                     cor = cores.textoSecundario,
                     texto = if (tipoPraiaDoPerfil(perfil) == TIPO_PRAIA_MAR)
-                        "O perfil $nomePerfil é só para praias de mar."
+                        stringResource(R.string.perfil_e_so_mar, nomePerfil)
                     else
-                        "O perfil $nomePerfil é só para praias fluviais."
+                        stringResource(R.string.perfil_e_so_fluvial, nomePerfil)
                 )
 
                 diaAtual == null -> Aviso(
                     icone = Icons.Outlined.WarningAmber,
                     cor = cores.textoSecundario,
                     texto = when {
-                        !temRede -> "Sem ligação à internet e sem dados guardados."
-                        aCarregar -> "A carregar a previsão..."
-                        erro != null -> "$erro Tenta outra vez mais tarde."
-                        else -> "Sem dados para este dia."
+                        !temRede -> stringResource(R.string.sem_ligacao_nem_dados)
+                        aCarregar -> stringResource(R.string.a_carregar_previsao)
+                        erro != null -> stringResource(R.string.erro_tenta_mais_tarde, erro.orEmpty())
+                        else -> stringResource(R.string.sem_dados_dia)
                     }
                 )
 
                 else -> {
                     if (!temRede) {
                         Text(
-                            text = "Sem ligação. A mostrar os dados guardados.",
+                            text = stringResource(R.string.sem_ligacao_detalhe),
                             style = MaterialTheme.typography.bodySmall,
                             color = cores.textoSecundario
                         )
                     } else if (erro != null) {
                         Text(
-                            text = "Não foi possível atualizar. A mostrar os dados guardados.",
+                            text = stringResource(R.string.nao_atualizou_detalhe),
                             style = MaterialTheme.typography.bodySmall,
                             color = cores.negativo
                         )
@@ -300,9 +301,7 @@ private fun DetalhePraia(
             CartaoMapa(praia)
 
             Text(
-                text = "Tempo: ${praia.nomeLocalTempo ?: "a associar"} · " +
-                    "Mar: ${praia.nomeLocalMar ?: "não aplicável"} · IPMA\n" +
-                    "Dados regionais, não medidos nesta praia.",
+                text = stringResource(R.string.origem_dados, praia.nomeLocalTempo ?: stringResource(R.string.a_associar), praia.nomeLocalMar ?: stringResource(R.string.nao_aplicavel)),
                 style = MaterialTheme.typography.bodySmall,
                 color = cores.textoSecundario,
                 textAlign = TextAlign.Center,
@@ -335,8 +334,8 @@ private fun LinhaPerfil(nomePerfil: String, previsao: List<DiaPrevisao>, diaAtua
     val etiqueta = when {
         notaDia == null || notaDia != melhorNota -> null
         notas.size < 2 || melhorNota == 0 -> null
-        notas.count { it == melhorNota } > 1 -> "Empatado"
-        else -> "Melhor dos 3 dias"
+        notas.count { it == melhorNota } > 1 -> stringResource(R.string.empatado)
+        else -> stringResource(R.string.melhor_dos_3_dias)
     }
 
     Row(
@@ -344,7 +343,7 @@ private fun LinhaPerfil(nomePerfil: String, previsao: List<DiaPrevisao>, diaAtua
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            text = "Perfil $nomePerfil",
+            text = stringResource(R.string.perfil_nome, nomePerfil),
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             style = MaterialTheme.typography.titleSmall,
@@ -361,11 +360,10 @@ private fun LinhaPerfil(nomePerfil: String, previsao: List<DiaPrevisao>, diaAtua
     }
 }
 
-private const val SEM_DADOS = "Sem dados"
-
 @Composable
 private fun CartaoCondicoes(dia: DiaPrevisao, fluvial: Boolean) {
     val semVento = dia.classeVento !in 1..4
+    val semDados = stringResource(R.string.sem_dados)
 
     // null quando faltam os dados: não é o mesmo que perder 0 pontos
     fun pontos(condicao: Condicao): Int? = when {
@@ -375,22 +373,27 @@ private fun CartaoCondicoes(dia: DiaPrevisao, fluvial: Boolean) {
         else -> dia.penalizacoes.filter { it.condicao == condicao }.sumOf { it.pontos }
     }
 
-    val direcao = dia.direcaoVento?.let { " · de $it" } ?: ""
-    val relacao = dia.relacaoVento?.let { " ($it)" } ?: ""
+    val direcao = dia.direcaoVento?.let { " " + stringResource(R.string.vento_direcao, it) } ?: ""
+    val relacao = when (dia.relacaoVento) {
+        "terral" -> " (${stringResource(R.string.vento_terral)})"
+        "do mar" -> " (${stringResource(R.string.vento_do_mar)})"
+        "lateral" -> " (${stringResource(R.string.vento_lateral)})"
+        else -> ""
+    }
 
     val linhas = buildList {
         add(Condicao.TEMPERATURA to Triple(Icons.Outlined.Thermostat, CorTemperatura,
-            "Temperatura máxima" to "${numero(dia.temperaturaMaxima)} °C"))
+            stringResource(R.string.temperatura_maxima) to stringResource(R.string.valor_graus, numero(dia.temperaturaMaxima))))
         add(Condicao.CHUVA to Triple(Icons.Outlined.Umbrella, CorChuva,
-            "Probabilidade de chuva" to "${numero(dia.probabilidadeChuva)}%"))
+            stringResource(R.string.probabilidade_chuva) to stringResource(R.string.valor_percentagem, numero(dia.probabilidadeChuva))))
         add(Condicao.VENTO to Triple(Icons.Outlined.Air, CorVento,
-            "Vento" to if (semVento) SEM_DADOS else "${descricaoVento(dia.classeVento)}$direcao$relacao"))
+            stringResource(R.string.vento) to if (semVento) semDados else "${descricaoVento(dia.classeVento)}$direcao$relacao"))
         // As praias fluviais não usam os dados do mar
         if (!fluvial) {
             add(Condicao.MAR to Triple(Icons.Outlined.Waves, CorMar,
-                "Altura máxima do mar" to (dia.alturaMaximaMar?.let { "${numero(it)} m" } ?: SEM_DADOS)))
+                stringResource(R.string.altura_maxima_mar) to (dia.alturaMaximaMar?.let { stringResource(R.string.valor_metros, numero(it)) } ?: semDados)))
             add(Condicao.AGUA to Triple(Icons.Outlined.WaterDrop, CorAgua,
-                "Temperatura da água" to (dia.temperaturaMaximaAgua?.let { "${numero(it)} °C" } ?: SEM_DADOS)))
+                stringResource(R.string.temperatura_agua) to (dia.temperaturaMaximaAgua?.let { stringResource(R.string.valor_graus, numero(it)) } ?: semDados)))
         }
     }
 
@@ -459,9 +462,9 @@ private fun LinhaCondicao(
 private fun CartaoAviso(aviso: AvisoIpma) {
     val cores = BeachDay.cores
     val (nivel, cor) = when (aviso.awarenessLevelID) {
-        "red" -> "vermelho" to cores.negativo
-        "orange" -> "laranja" to CorTemperatura
-        else -> "amarelo" to CorEstrela
+        "red" -> stringResource(R.string.aviso_vermelho) to cores.negativo
+        "orange" -> stringResource(R.string.aviso_laranja) to CorTemperatura
+        else -> stringResource(R.string.aviso_amarelo) to CorEstrela
     }
 
     Cartao(modifier = Modifier.border(1.dp, cor.copy(alpha = 0.5f), RoundedCornerShape(22.dp))) {
@@ -480,7 +483,7 @@ private fun CartaoAviso(aviso: AvisoIpma) {
             }
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    text = "Aviso $nivel: ${aviso.awarenessTypeName ?: "IPMA"}",
+                    text = stringResource(R.string.aviso_nivel, nivel, aviso.awarenessTypeName ?: "IPMA"),
                     style = MaterialTheme.typography.titleSmall,
                     color = cores.texto
                 )
@@ -510,7 +513,7 @@ private fun CartaoMapa(praia: Praia) {
 
         BotaoRedondo(
             icone = Icons.Outlined.MyLocation,
-            descricao = "Voltar a centrar o mapa na praia",
+            descricao = stringResource(R.string.centrar_mapa),
             onClick = { vezesCentrado++ },
             cor = Color.Black,
             fundo = Color.White.copy(alpha = 0.85f),
@@ -522,7 +525,7 @@ private fun CartaoMapa(praia: Praia) {
 
         // Obrigatório pelas regras do OpenStreetMap. Em cima, para o botão não o tapar
         Text(
-            text = "© OpenStreetMap contributors",
+            text = stringResource(R.string.creditos_mapa),
             style = MaterialTheme.typography.labelSmall,
             color = Color.Black,
             maxLines = 2,
@@ -538,8 +541,8 @@ private fun CartaoMapa(praia: Praia) {
         )
 
         BotaoPrincipal(
-            texto = "Como chegar",
-            detalhe = "abre o Google Maps",
+            texto = stringResource(R.string.como_chegar),
+            detalhe = stringResource(R.string.abre_google_maps),
             icone = Icons.Outlined.Directions,
             onClick = {
                 abrirMapa(
@@ -620,7 +623,7 @@ private fun abrirMapa(context: Context, endereco: String) {
         context.startActivity(Intent(Intent.ACTION_VIEW, endereco.toUri()))
     } catch (erro: ActivityNotFoundException) {
         Log.w("BeachDay", "Nenhuma app abriu o mapa", erro)
-        Toast.makeText(context, "Não há nenhuma app para abrir esta ligação.", Toast.LENGTH_SHORT).show()
+        Toast.makeText(context, context.getString(R.string.sem_app_ligacao), Toast.LENGTH_SHORT).show()
     }
 }
 
@@ -636,10 +639,10 @@ private fun DialogoVisita(
     AlertDialog(
         onDismissRequest = onCancelar,
         shape = RoundedCornerShape(24.dp),
-        title = { Text("Visita a $nomePraia", style = MaterialTheme.typography.titleLarge) },
+        title = { Text(stringResource(R.string.visita_a, nomePraia), style = MaterialTheme.typography.titleLarge) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text("Como correu?", style = MaterialTheme.typography.bodyMedium)
+                Text(stringResource(R.string.como_correu), style = MaterialTheme.typography.bodyMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                     (1..5).forEach { valor ->
                         FilterChip(
@@ -658,19 +661,19 @@ private fun DialogoVisita(
                     value = comentario,
                     onValueChange = { comentario = cortar(it, 500) },
                     maxLines = 5,
-                    label = { Text("Comentário (opcional)") },
+                    label = { Text(stringResource(R.string.comentario_opcional)) },
                     shape = RoundedCornerShape(16.dp)
                 )
             }
         },
         confirmButton = {
             TextButton(onClick = { onGuardar(nota, comentario) }) {
-                Text("Guardar")
+                Text(stringResource(R.string.guardar))
             }
         },
         dismissButton = {
             TextButton(onClick = onCancelar) {
-                Text("Cancelar")
+                Text(stringResource(R.string.cancelar))
             }
         }
     )

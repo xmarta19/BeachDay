@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.SavedStateHandle
@@ -31,6 +32,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import pt.umaia.beachday.R
 import pt.umaia.beachday.data.PraiaRepository
 import pt.umaia.beachday.data.conta.SemLigacaoNuvem
 import pt.umaia.beachday.data.conta.Sincronizacao
@@ -222,10 +224,13 @@ class PraiasViewModel(
         }
     }
 
+    private fun texto(@StringRes id: Int, vararg valores: Any): String =
+        getApplication<Application>().getString(id, *valores)
+
     fun nomeDia(valor: String, lista: List<String>): String = when (lista.indexOf(valor)) {
-        0 -> "hoje"
-        1 -> "amanhã"
-        2 -> "depois de amanhã"
+        0 -> texto(R.string.hoje)
+        1 -> texto(R.string.amanha)
+        2 -> texto(R.string.depois_de_amanha)
         else -> valor
     }
 
@@ -301,13 +306,13 @@ class PraiasViewModel(
             correuBem = true
         } catch (e: IOException) {
             Log.e("BeachDay", "Sem ligação ao IPMA", e)
-            erroAtualizacao.value = "Não foi possível ligar ao IPMA."
+            erroAtualizacao.value = texto(R.string.erro_ligar_ipma)
         } catch (e: HttpException) {
             Log.e("BeachDay", "Erro do IPMA: ${e.code()}", e)
-            erroAtualizacao.value = "O IPMA respondeu com um erro (${e.code()})."
+            erroAtualizacao.value = texto(R.string.erro_resposta_ipma, e.code())
         } catch (e: JsonParseException) {
             Log.e("BeachDay", "Formato inesperado do IPMA", e)
-            erroAtualizacao.value = "O IPMA enviou dados num formato inesperado."
+            erroAtualizacao.value = texto(R.string.erro_formato_ipma)
         } finally {
             aAtualizar.value = false
         }
@@ -393,13 +398,13 @@ class PraiasViewModel(
             null
         } catch (e: IOException) {
             Log.e("BeachDay", "Sem ligação ao IPMA", e)
-            "Não foi possível ligar ao IPMA."
+            texto(R.string.erro_ligar_ipma)
         } catch (e: HttpException) {
             Log.e("BeachDay", "Erro do IPMA: ${e.code()}", e)
-            "O IPMA respondeu com um erro (${e.code()})."
+            texto(R.string.erro_resposta_ipma, e.code())
         } catch (e: JsonParseException) {
             Log.e("BeachDay", "Formato inesperado do IPMA", e)
-            "O IPMA enviou dados num formato inesperado."
+            texto(R.string.erro_formato_ipma)
         }
     }
 }

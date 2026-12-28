@@ -3,6 +3,7 @@ package pt.umaia.beachday.ui.conta
 import android.app.Application
 import android.content.Context
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.core.content.edit
 import androidx.credentials.exceptions.GetCredentialCancellationException
 import androidx.credentials.exceptions.NoCredentialException
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.launch
 import org.json.JSONArray
 import org.json.JSONObject
+import pt.umaia.beachday.R
 import pt.umaia.beachday.data.conta.AlteracoesPorEnviar
 import pt.umaia.beachday.data.conta.DadosDeOutraConta
 import pt.umaia.beachday.data.conta.SemLigacaoNuvem
@@ -64,9 +66,6 @@ private class ContaGoogleDiferente(val esperada: String) : Exception()
 
 /** O Firebase terminou a sessão sozinho (password mudada, conta apagada noutro lado...). */
 private class SessaoExpirada : Exception()
-
-// Acrescentado à mensagem quando a sessão começou mas a nuvem não respondeu
-private const val DADOS_DEPOIS = " Os teus dados aparecem quando a nuvem responder."
 
 // Em que situação aconteceu o erro, para a mensagem fazer sentido
 private enum class Acao { EMAIL, GOOGLE, APAGAR, OUTRA }
@@ -201,7 +200,7 @@ class ContaViewModel(application: Application) : AndroidViewModel(application) {
         when {
             sessao != null -> executar(Acao.OUTRA, fecharNoFim = true) {
                 val completa = sincronizacao.mudarPara(sessao)
-                "Mudaste para ${conta.email}." + if (completa) "" else DADOS_DEPOIS
+                comDados(texto(R.string.mudaste_para, conta.email), completa)
             }
             conta.google -> entrarComGoogle(context, esperada = conta.email)
             else -> {
@@ -220,7 +219,7 @@ class ContaViewModel(application: Application) : AndroidViewModel(application) {
             }
             val completa = sincronizacao.entrarComGoogle(google.idToken, google.email)
             lembrarContaAtual(google = true)
-            "Sessão iniciada como ${google.email}." + if (completa) "" else DADOS_DEPOIS
+            comDados(texto(R.string.sessao_iniciada, google.email), completa)
         }
     }
 
@@ -231,7 +230,7 @@ class ContaViewModel(application: Application) : AndroidViewModel(application) {
             val completa = sincronizacao.entrar(email.trim(), password)
             lembrarContaAtual(google = false)
             guardarPassword(context, email.trim(), password)
-            "Sessão iniciada como ${email.trim()}." + if (completa) "" else DADOS_DEPOIS
+            comDados(texto(R.string.sessao_iniciada, email.trim()), completa)
         }
     }
 
@@ -242,8 +241,8 @@ class ContaViewModel(application: Application) : AndroidViewModel(application) {
             val emailEnviado = sincronizacao.criarConta(email.trim(), password)
             lembrarContaAtual(google = false)
             guardarPassword(context, email.trim(), password)
-            if (emailEnviado) "Conta criada. Enviámos um email para confirmares o endereço."
-            else "Conta criada. O email de confirmação falhou: pede outro no painel da conta."
+            if (emailEnviado) texto(R.string.conta_criada)
+            else texto(R.string.conta_criada_sem_email)
         }
     }
 
@@ -252,26 +251,26 @@ class ContaViewModel(application: Application) : AndroidViewModel(application) {
     fun reenviarVerificacao() {
         executar(Acao.OUTRA) {
             sincronizacao.reenviarVerificacao()
-            "Enviámos outra vez o email de confirmação."
+            texto(R.string.confirmacao_reenviada)
         }
     }
 
     fun jaVerifiquei() {
         executar(Acao.OUTRA) {
             sincronizacao.recarregar()
-            if (sincronizacao.emailVerificado) "Email confirmado." else "O email ainda não está confirmado."
+            if (sincronizacao.emailVerificado) texto(R.string.email_confirmado) else texto(R.string.email_por_confirmar)
         }
     }
 
     fun recuperarPassword(email: String) {
         if (email.isBlank()) {
-            mensagem.value = "Escreve o teu email primeiro."
+            mensagem.value = texto(R.string.escreve_email)
             return
         }
 
         executar(Acao.EMAIL) {
             sincronizacao.recuperarPassword(email.trim())
-            "Enviámos um email para recuperares a password."
+            texto(R.string.recuperacao_enviada)
         }
     }
 
@@ -279,7 +278,7 @@ class ContaViewModel(application: Application) : AndroidViewModel(application) {
         executar(Acao.OUTRA) {
             if (sincronizacao.emailAtual == null) throw SessaoExpirada()
             sincronizacao.sincronizar()
-            "Dados sincronizados."
+            texto(R.string.dados_sincronizados)
         }
     }
 
@@ -289,7 +288,7 @@ class ContaViewModel(application: Application) : AndroidViewModel(application) {
             sincronizacao.terminarSessao()
             email?.let { marcarSessaoTerminada(setOf(it)) }
             limparGoogle()
-            "Sessão terminada. Os dados da conta ficaram guardados na nuvem."
+            texto(R.string.sessao_terminada_nuvem)
         }
     }
 
@@ -298,7 +297,7 @@ class ContaViewModel(application: Application) : AndroidViewModel(application) {
             sincronizacao.terminarTodas()
             limparGoogle()
             marcarSessaoTerminada(null)
-            "Terminaste sessão em todas as contas."
+            texto(R.string.terminaste_todas)
         }
     }
 
@@ -308,11 +307,18 @@ class ContaViewModel(application: Application) : AndroidViewModel(application) {
             sincronizacao.apagarConta()
             limparGoogle()
             gravarContas(contasGuardadas.value.filter { it.email != email })
-            "Conta apagada."
+            texto(R.string.conta_apagada)
         }
     }
 
     // ---------- Auxiliares ----------
+
+    private fun texto(@StringRes id: Int, vararg valores: Any): String =
+        getApplication<Application>().getString(id, *valores)
+
+    // Avisa quando a sessão começou mas a nuvem não respondeu
+    private fun comDados(mensagem: String, completa: Boolean): String =
+        if (completa) mensagem else "$mensagem ${texto(R.string.dados_depois)}"
 
     private suspend fun limparGoogle() {
         try {
@@ -326,7 +332,7 @@ class ContaViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun dadosValidos(email: String, password: String): Boolean {
         if (email.isBlank() || password.isBlank()) {
-            mensagem.value = "Preenche o email e a password."
+            mensagem.value = texto(R.string.preenche_dados)
             return false
         }
         return true
@@ -371,44 +377,43 @@ class ContaViewModel(application: Application) : AndroidViewModel(application) {
         is GetCredentialCancellationException ->
             null
         is AlteracoesPorEnviar ->
-            "Há alterações por guardar na nuvem. Liga-te à internet e tenta outra vez."
+            texto(R.string.erro_por_enviar)
         is SemLigacaoNuvem ->
-            "Não foi possível ligar à nuvem. Tenta outra vez."
+            texto(R.string.erro_nuvem)
         is DadosDeOutraConta ->
-            "A sessão expirou e os dados deste telemóvel são dessa conta. " +
-                "Volta a entrar nela ou termina sessão em todas as contas."
+            texto(R.string.erro_outra_conta)
         is SessaoExpirada ->
-            "A sessão expirou. Inicia sessão outra vez."
+            texto(R.string.erro_sessao_expirou)
         is ContaGoogleDiferente ->
-            "Escolheste outra conta Google. Escolhe ${erro.esperada}."
+            texto(R.string.erro_google_diferente, erro.esperada)
         is NoCredentialException ->
-            "Não há nenhuma conta Google neste telemóvel. Adiciona uma nas definições do telemóvel."
+            texto(R.string.erro_sem_google)
         is FirebaseAuthRecentLoginRequiredException ->
-            "Por segurança, termina sessão, inicia sessão outra vez e depois apaga a conta."
+            texto(R.string.erro_entrar_de_novo)
         is FirebaseAuthWeakPasswordException ->
-            "A password tem de ter pelo menos 6 caracteres."
+            texto(R.string.erro_password_curta)
         is FirebaseAuthUserCollisionException ->
-            if (acao == Acao.GOOGLE) "Este email já tem conta com password. Inicia sessão com email e password."
-            else "Já existe uma conta com este email. Inicia sessão."
+            if (acao == Acao.GOOGLE) texto(R.string.erro_email_com_password)
+            else texto(R.string.erro_email_usado)
         is FirebaseAuthInvalidUserException ->
             when (erro.errorCode) {
-                "ERROR_USER_DISABLED" -> "Esta conta foi desativada."
+                "ERROR_USER_DISABLED" -> texto(R.string.erro_conta_desativada)
                 "ERROR_USER_TOKEN_EXPIRED", "ERROR_INVALID_USER_TOKEN" ->
-                    "A sessão expirou. Inicia sessão outra vez."
-                else -> "Não existe nenhuma conta com este email. Cria uma conta."
+                    texto(R.string.erro_sessao_expirou)
+                else -> texto(R.string.erro_sem_conta)
             }
         is FirebaseTooManyRequestsException ->
-            "Demasiadas tentativas. Espera um pouco e tenta outra vez."
+            texto(R.string.erro_tentativas)
         is FirebaseAuthInvalidCredentialsException ->
-            if (erro.errorCode == "ERROR_INVALID_EMAIL") "Este email não é válido."
-            else if (acao == Acao.EMAIL) "Email ou password incorretos."
-            else "Não foi possível confirmar a conta Google. Tenta outra vez."
+            if (erro.errorCode == "ERROR_INVALID_EMAIL") texto(R.string.erro_email_invalido)
+            else if (acao == Acao.EMAIL) texto(R.string.erro_dados_incorretos)
+            else texto(R.string.erro_google)
         is FirebaseNetworkException ->
-            "Sem ligação à internet."
+            texto(R.string.sem_ligacao)
         is FirebaseFirestoreException ->
-            if (erro.code == FirebaseFirestoreException.Code.UNAVAILABLE) "Sem ligação à internet."
-            else "Não foi possível sincronizar os dados (${erro.code})."
+            if (erro.code == FirebaseFirestoreException.Code.UNAVAILABLE) texto(R.string.sem_ligacao)
+            else texto(R.string.erro_sincronizar, erro.code)
         else ->
-            "Ocorreu um erro. Tenta outra vez."
+            texto(R.string.erro_geral)
     }
 }

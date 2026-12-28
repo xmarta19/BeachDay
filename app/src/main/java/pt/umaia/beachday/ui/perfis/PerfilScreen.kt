@@ -64,6 +64,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -78,14 +79,13 @@ import androidx.compose.ui.window.Dialog
 import com.google.gson.Gson
 import java.util.Locale
 import kotlin.math.roundToInt
+import pt.umaia.beachday.R
 import pt.umaia.beachday.data.conta.GestorContas
 import pt.umaia.beachday.data.local.PerfilUtilizador
-import pt.umaia.beachday.domain.NOME_PERFIL_PREDEFINIDO
 import pt.umaia.beachday.domain.PONTOS_MAXIMOS
 import pt.umaia.beachday.domain.TIPO_PRAIA_FLUVIAL
 import pt.umaia.beachday.domain.TIPO_PRAIA_MAR
 import pt.umaia.beachday.domain.TIPO_PRAIA_TODAS
-import pt.umaia.beachday.domain.descricaoVento
 import pt.umaia.beachday.ui.comum.BotaoPrincipal
 import pt.umaia.beachday.ui.comum.BotaoRedondo
 import pt.umaia.beachday.ui.comum.BotaoTracejado
@@ -95,6 +95,7 @@ import pt.umaia.beachday.ui.comum.Etiqueta
 import pt.umaia.beachday.ui.comum.PaddingFolha
 import pt.umaia.beachday.ui.comum.Segmentado
 import pt.umaia.beachday.ui.comum.cortar
+import pt.umaia.beachday.ui.comum.descricaoVento
 import pt.umaia.beachday.ui.praias.PraiasViewModel
 import pt.umaia.beachday.ui.theme.BeachDay
 import pt.umaia.beachday.ui.theme.CorAgua
@@ -108,8 +109,14 @@ import pt.umaia.beachday.ui.theme.NotaBoa
 import pt.umaia.beachday.ui.theme.NotaMedia
 import pt.umaia.beachday.ui.theme.SpaceGrotesk
 
-private val etiquetasPredefinido = listOf(
-    "25 °C ou mais", "Chuva até 15%", "Vento até moderado", "Ondas até 1,5 m", "Água 20 °C+"
+// As condições do perfil "Apanhar sol"
+@Composable
+private fun etiquetasPredefinido(): List<String> = listOf(
+    stringResource(R.string.graus_ou_mais, 25),
+    stringResource(R.string.chuva_ate, 15),
+    stringResource(R.string.vento_ate, descricaoVento(2).lowercase()),
+    stringResource(R.string.ondas_ate, decimal(1.5)),
+    stringResource(R.string.agua_desde, 20)
 )
 
 private const val TAMANHO_NOME = 30
@@ -126,7 +133,7 @@ private val guardarPerfil = Saver<PerfilUtilizador, String>(
 
 // Opções do seletor de tipo de praia, pela mesma ordem
 private val TIPOS_PRAIA = listOf(TIPO_PRAIA_TODAS, TIPO_PRAIA_MAR, TIPO_PRAIA_FLUVIAL)
-private val NOMES_TIPOS_PRAIA = listOf("Todas", "Mar", "Fluviais")
+private val NOMES_TIPOS_PRAIA = listOf(R.string.tipo_todas, R.string.tipo_mar, R.string.tipo_fluviais)
 
 @Composable
 fun PerfilScreen(
@@ -179,8 +186,8 @@ fun PerfilScreen(
         modifier = modifier,
         cabecalho = {
             CabecalhoTitulo(
-                titulo = "Perfis",
-                subtitulo = "O que vais fazer à praia? O perfil escolhido decide como a nota é calculada.",
+                titulo = stringResource(R.string.perfis),
+                subtitulo = stringResource(R.string.perfis_subtitulo),
                 onAbrirConta = onAbrirConta
             )
         }
@@ -195,9 +202,9 @@ fun PerfilScreen(
             val predefinidoEscolhido = idPerfil == 0 || perfis.none { it.id == idPerfil }
 
             CartaoPerfil(
-                nome = NOME_PERFIL_PREDEFINIDO,
-                subtitulo = if (predefinidoEscolhido) "Predefinido · em uso" else "Predefinido",
-                etiquetas = etiquetasPredefinido.map { it to false },
+                nome = stringResource(R.string.perfil_predefinido),
+                subtitulo = if (predefinidoEscolhido) stringResource(R.string.predefinido_em_uso) else stringResource(R.string.predefinido),
+                etiquetas = etiquetasPredefinido().map { it to false },
                 icone = Icons.Outlined.WbSunny,
                 corIcone = CorEstrela,
                 escolhido = predefinidoEscolhido,
@@ -209,7 +216,7 @@ fun PerfilScreen(
                 val icone = iconePerfil(perfil.icone)
                 CartaoPerfil(
                     nome = perfil.nome,
-                    subtitulo = if (escolhido) "Criado por ti · em uso" else "Criado por ti",
+                    subtitulo = if (escolhido) stringResource(R.string.criado_por_ti_em_uso) else stringResource(R.string.criado_por_ti),
                     etiquetas = etiquetas(perfil),
                     icone = icone.icone,
                     corIcone = icone.cor,
@@ -221,7 +228,7 @@ fun PerfilScreen(
             }
 
             BotaoTracejado(
-                texto = "Criar perfil",
+                texto = stringResource(R.string.criar_perfil),
                 icone = Icons.Outlined.Add,
                 onClick = { editar(PerfilUtilizador(nome = "")) }
             )
@@ -233,8 +240,8 @@ fun PerfilScreen(
         AlertDialog(
             onDismissRequest = { aApagar = null },
             shape = RoundedCornerShape(24.dp),
-            title = { Text("Apagar perfil") },
-            text = { Text("Queres apagar o perfil \"${paraApagar.nome}\"?") },
+            title = { Text(stringResource(R.string.apagar_perfil)) },
+            text = { Text(stringResource(R.string.apagar_perfil_pergunta, paraApagar.nome)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -242,12 +249,12 @@ fun PerfilScreen(
                         aApagar = null
                     }
                 ) {
-                    Text("Apagar")
+                    Text(stringResource(R.string.apagar))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { aApagar = null }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.cancelar))
                 }
             }
         )
@@ -319,7 +326,7 @@ private fun CartaoPerfil(
             if (onEditar != null) {
                 BotaoRedondo(
                     icone = Icons.Outlined.Edit,
-                    descricao = "Editar $nome",
+                    descricao = stringResource(R.string.editar_nome, nome),
                     onClick = onEditar,
                     cor = cores.texto,
                     fundo = cores.chip,
@@ -329,7 +336,7 @@ private fun CartaoPerfil(
             if (onApagar != null) {
                 BotaoRedondo(
                     icone = Icons.Outlined.DeleteOutline,
-                    descricao = "Apagar $nome",
+                    descricao = stringResource(R.string.apagar_nome, nome),
                     onClick = onApagar,
                     cor = cores.texto,
                     fundo = cores.chip,
@@ -382,6 +389,7 @@ private fun EditorPerfil(
     var aberta by rememberSaveable { mutableStateOf<String?>("temp") }
     var escolherIcone by remember { mutableStateOf(false) }
     var verAjuda by remember { mutableStateOf(false) }
+    val textoAjuda = stringResource(R.string.como_funciona_nota)
     val cores = BeachDay.cores
     val icone = iconePerfil(perfil.icone)
 
@@ -393,10 +401,10 @@ private fun EditorPerfil(
     val condicoes = buildList {
         add(
             CondicaoEditor(
-                id = "temp", nome = "Temperatura do ar", icone = Icons.Outlined.Thermostat, cor = CorTemperatura,
+                id = "temp", nome = stringResource(R.string.temperatura_ar), icone = Icons.Outlined.Thermostat, cor = CorTemperatura,
                 intervalo = 15f..32f, passos = 16, valor = perfil.temperaturaMinima.toFloat(),
-                texto = "${perfil.temperaturaMinima.roundToInt()} °C ou mais",
-                textoMinimo = "15 °C", textoMaximo = "32 °C",
+                texto = stringResource(R.string.graus_ou_mais, perfil.temperaturaMinima.roundToInt()),
+                textoMinimo = stringResource(R.string.valor_graus, 15), textoMaximo = stringResource(R.string.valor_graus, 32),
                 pontos = perfil.pontosTemperatura,
                 mudarValor = { perfil = perfil.copy(temperaturaMinima = it.roundToInt().toDouble()) },
                 mudarPontos = { perfil = perfil.copy(pontosTemperatura = pontos(it)) }
@@ -404,10 +412,10 @@ private fun EditorPerfil(
         )
         add(
             CondicaoEditor(
-                id = "chuva", nome = "Chuva", icone = Icons.Outlined.Umbrella, cor = CorChuva,
+                id = "chuva", nome = stringResource(R.string.chuva), icone = Icons.Outlined.Umbrella, cor = CorChuva,
                 intervalo = 0f..100f, passos = 19, valor = perfil.chuvaMaxima.toFloat(),
-                texto = "Até ${perfil.chuvaMaxima.roundToInt()}%",
-                textoMinimo = "0%", textoMaximo = "100%",
+                texto = stringResource(R.string.ate_percentagem, perfil.chuvaMaxima.roundToInt()),
+                textoMinimo = stringResource(R.string.valor_percentagem, 0), textoMaximo = stringResource(R.string.valor_percentagem, 100),
                 pontos = perfil.pontosChuva,
                 mudarValor = { perfil = perfil.copy(chuvaMaxima = (it / 5).roundToInt() * 5.0) },
                 mudarPontos = { perfil = perfil.copy(pontosChuva = pontos(it)) }
@@ -415,9 +423,9 @@ private fun EditorPerfil(
         )
         add(
             CondicaoEditor(
-                id = "vento", nome = "Vento", icone = Icons.Outlined.Air, cor = CorVento,
+                id = "vento", nome = stringResource(R.string.vento), icone = Icons.Outlined.Air, cor = CorVento,
                 intervalo = 1f..4f, passos = 2, valor = perfil.ventoMaximo.toFloat(),
-                texto = "Até ${descricaoVento(perfil.ventoMaximo).lowercase()}",
+                texto = stringResource(R.string.ate, descricaoVento(perfil.ventoMaximo).lowercase()),
                 textoMinimo = descricaoVento(1), textoMaximo = descricaoVento(4),
                 pontos = perfil.pontosVento,
                 mudarValor = { perfil = perfil.copy(ventoMaximo = it.roundToInt()) },
@@ -428,10 +436,10 @@ private fun EditorPerfil(
         if (perfil.tipoPraia != TIPO_PRAIA_FLUVIAL) {
             add(
                 CondicaoEditor(
-                    id = "mar", nome = "Altura das ondas", icone = Icons.Outlined.Waves, cor = CorMar,
+                    id = "mar", nome = stringResource(R.string.altura_ondas), icone = Icons.Outlined.Waves, cor = CorMar,
                     intervalo = 0.5f..5f, passos = 8, valor = perfil.marMaximo.toFloat(),
-                    texto = "Até ${decimal(perfil.marMaximo)} m",
-                    textoMinimo = "0,5 m", textoMaximo = "5,0 m",
+                    texto = stringResource(R.string.ate_metros, decimal(perfil.marMaximo)),
+                    textoMinimo = stringResource(R.string.valor_metros, "0,5"), textoMaximo = stringResource(R.string.valor_metros, "5,0"),
                     pontos = perfil.pontosMar,
                     mudarValor = { perfil = perfil.copy(marMaximo = (it * 2).roundToInt() / 2.0) },
                     mudarPontos = { perfil = perfil.copy(pontosMar = pontos(it)) }
@@ -439,10 +447,10 @@ private fun EditorPerfil(
             )
             add(
                 CondicaoEditor(
-                    id = "agua", nome = "Temperatura da água", icone = Icons.Outlined.WaterDrop, cor = CorAgua,
+                    id = "agua", nome = stringResource(R.string.temperatura_agua), icone = Icons.Outlined.WaterDrop, cor = CorAgua,
                     intervalo = 10f..24f, passos = 13, valor = perfil.aguaMinima.toFloat(),
-                    texto = "${perfil.aguaMinima.roundToInt()} °C ou mais",
-                    textoMinimo = "10 °C", textoMaximo = "24 °C",
+                    texto = stringResource(R.string.graus_ou_mais, perfil.aguaMinima.roundToInt()),
+                    textoMinimo = stringResource(R.string.valor_graus, 10), textoMaximo = stringResource(R.string.valor_graus, 24),
                     pontos = perfil.pontosAgua,
                     mudarValor = { perfil = perfil.copy(aguaMinima = it.roundToInt().toDouble()) },
                     mudarPontos = { perfil = perfil.copy(pontosAgua = pontos(it)) }
@@ -458,15 +466,15 @@ private fun EditorPerfil(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                BotaoRedondo(Icons.AutoMirrored.Outlined.ArrowBack, "Cancelar", onCancelar)
+                BotaoRedondo(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.cancelar), onCancelar)
                 // Só um "?" (como no design), não o ícone com círculo
                 Box(
                     modifier = Modifier
                         .size(42.dp)
                         .clip(CircleShape)
                         .background(cores.topoChip)
-                        .clickable(onClickLabel = "Como funciona a nota", role = Role.Button) { verAjuda = true }
-                        .semantics { contentDescription = "Como funciona a nota" },
+                        .clickable(onClickLabel = textoAjuda, role = Role.Button) { verAjuda = true }
+                        .semantics { contentDescription = textoAjuda },
                     contentAlignment = Alignment.Center
                 ) {
                     Text(
@@ -489,12 +497,12 @@ private fun EditorPerfil(
                             .size(56.dp)
                             .clip(RoundedCornerShape(18.dp))
                             .background(icone.cor.copy(alpha = 0.22f))
-                            .clickable(onClickLabel = "Escolher ícone", role = Role.Button) { escolherIcone = true },
+                            .clickable(onClickLabel = stringResource(R.string.escolher_icone), role = Role.Button) { escolherIcone = true },
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = icone.icone,
-                            contentDescription = "Ícone do perfil: ${icone.nome}",
+                            contentDescription = stringResource(R.string.icone_do_perfil, stringResource(icone.nome)),
                             tint = icone.cor,
                             modifier = Modifier.size(28.dp)
                         )
@@ -513,7 +521,7 @@ private fun EditorPerfil(
                 }
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = if (inicial.id == 0) "Novo perfil" else "Editar perfil",
+                        text = if (inicial.id == 0) stringResource(R.string.novo_perfil) else stringResource(R.string.editar_perfil),
                         style = MaterialTheme.typography.bodySmall,
                         color = cores.topoTextoSecundario
                     )
@@ -544,7 +552,7 @@ private fun EditorPerfil(
                         decorationBox = { campo ->
                             Box {
                                 if (perfil.nome.isEmpty()) {
-                                    Text("Nome do perfil", style = estiloNome.copy(color = cores.topoTextoSecundario))
+                                    Text(stringResource(R.string.nome_do_perfil), style = estiloNome.copy(color = cores.topoTextoSecundario))
                                 }
                                 campo()
                             }
@@ -564,7 +572,7 @@ private fun EditorPerfil(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Segmentado(
-                    opcoes = NOMES_TIPOS_PRAIA,
+                    opcoes = NOMES_TIPOS_PRAIA.map { stringResource(it) },
                     escolhida = TIPOS_PRAIA.indexOf(perfil.tipoPraia).coerceAtLeast(0),
                     onEscolher = { perfil = perfil.copy(tipoPraia = TIPOS_PRAIA[it]) },
                     modifier = Modifier.padding(bottom = 4.dp)
@@ -578,7 +586,7 @@ private fun EditorPerfil(
                 }
             }
             BotaoPrincipal(
-                texto = "Guardar perfil",
+                texto = stringResource(R.string.guardar_perfil),
                 onClick = { onGuardar(perfil.copy(nome = perfil.nome.trim(), marMinimo = null)) },
                 ativo = perfil.nome.isNotBlank(),
                 modifier = Modifier
@@ -624,7 +632,7 @@ private fun CartaoCondicao(condicao: CondicaoEditor, aberta: Boolean, onAbrir: (
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .clickable(onClickLabel = if (aberta) "Fechar" else "Ajustar", onClick = onAbrir)
+                .clickable(onClickLabel = if (aberta) stringResource(R.string.fechar) else stringResource(R.string.ajustar), onClick = onAbrir)
                 .heightIn(min = 64.dp)
                 .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -693,12 +701,12 @@ private fun CartaoCondicao(condicao: CondicaoEditor, aberta: Boolean, onAbrir: (
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = "Se não cumprir",
+                        text = stringResource(R.string.se_nao_cumprir),
                         style = MaterialTheme.typography.bodyMedium,
                         color = cores.textoSecundario,
                         modifier = Modifier.weight(1f)
                     )
-                    BotaoPasso(Icons.Outlined.Remove, "Menos pontos", condicao.pontos > 0) {
+                    BotaoPasso(Icons.Outlined.Remove, stringResource(R.string.menos_pontos), condicao.pontos > 0) {
                         condicao.mudarPontos(condicao.pontos - 1)
                     }
                     Text(
@@ -708,7 +716,7 @@ private fun CartaoCondicao(condicao: CondicaoEditor, aberta: Boolean, onAbrir: (
                         textAlign = TextAlign.Center,
                         modifier = Modifier.widthIn(min = 40.dp)
                     )
-                    BotaoPasso(Icons.Outlined.Add, "Mais pontos", condicao.pontos < PONTOS_MAXIMOS) {
+                    BotaoPasso(Icons.Outlined.Add, stringResource(R.string.mais_pontos), condicao.pontos < PONTOS_MAXIMOS) {
                         condicao.mudarPontos(condicao.pontos + 1)
                     }
                 }
@@ -754,12 +762,12 @@ private fun JanelaIcones(escolhido: String, onEscolher: (String) -> Unit, onFech
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "Ícone do perfil",
+                    text = stringResource(R.string.icone_titulo),
                     style = MaterialTheme.typography.titleMedium,
                     color = cores.texto,
                     modifier = Modifier.weight(1f)
                 )
-                BotaoRedondo(Icons.Outlined.Close, "Fechar", onFechar, cor = cores.texto, fundo = cores.bloco)
+                BotaoRedondo(Icons.Outlined.Close, stringResource(R.string.fechar), onFechar, cor = cores.texto, fundo = cores.bloco)
             }
             ICONES_PERFIL.chunked(3).forEach { linha ->
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -787,7 +795,7 @@ private fun JanelaIcones(escolhido: String, onEscolher: (String) -> Unit, onFech
                                     .background(opcao.cor.copy(alpha = 0.22f)),
                                 contentAlignment = Alignment.Center
                             ) {
-                                Icon(opcao.icone, contentDescription = opcao.nome, tint = opcao.cor, modifier = Modifier.size(24.dp))
+                                Icon(opcao.icone, contentDescription = stringResource(opcao.nome), tint = opcao.cor, modifier = Modifier.size(24.dp))
                             }
                         }
                     }
@@ -806,7 +814,7 @@ private fun AjudaNota() {
         modifier = Modifier.padding(start = 22.dp, end = 22.dp, bottom = 32.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
-        Text("Como funciona a nota", style = MaterialTheme.typography.titleLarge, color = cores.texto)
+        Text(stringResource(R.string.como_funciona_nota), style = MaterialTheme.typography.titleLarge, color = cores.texto)
 
         Row(
             modifier = Modifier
@@ -816,9 +824,9 @@ private fun AjudaNota() {
                 .padding(start = 14.dp, top = 24.dp, end = 14.dp, bottom = 20.dp),
             verticalAlignment = Alignment.Top
         ) {
-            ParteConta("10", "início", cores.texto, Modifier.weight(1f))
-            ParteConta("−3", "chuva", cores.negativo, Modifier.weight(1f))
-            ParteConta("−2", "vento", cores.negativo, Modifier.weight(1f))
+            ParteConta("10", stringResource(R.string.ajuda_inicio), cores.texto, Modifier.weight(1f))
+            ParteConta("−3", stringResource(R.string.ajuda_chuva), cores.negativo, Modifier.weight(1f))
+            ParteConta("−2", stringResource(R.string.ajuda_vento), cores.negativo, Modifier.weight(1f))
             ParteConta("=", "", cores.textoSecundario, Modifier.weight(0.6f))
             Column(
                 modifier = Modifier.weight(1f),
@@ -834,14 +842,14 @@ private fun AjudaNota() {
                 ) {
                     Text("5", style = EstiloNumero.copy(fontSize = 26.sp), color = Color.White)
                 }
-                Text("nota", style = MaterialTheme.typography.labelMedium, color = cores.textoSecundario)
+                Text(stringResource(R.string.ajuda_nota), style = MaterialTheme.typography.labelMedium, color = cores.textoSecundario)
             }
         }
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            RegraPontos("0", "não conta", cores.textoSecundario, cores.bloco, Modifier.weight(1f))
-            RegraPontos("−1 a −9", "tira pontos", corPontos(5), cores.bloco, Modifier.weight(1f))
-            RegraPontos("−10", "nota 0", cores.negativo, cores.negativo.copy(alpha = 0.12f), Modifier.weight(1f))
+            RegraPontos("0", stringResource(R.string.ajuda_nao_conta), cores.textoSecundario, cores.bloco, Modifier.weight(1f))
+            RegraPontos(stringResource(R.string.ajuda_1_a_9), stringResource(R.string.ajuda_tira_pontos), corPontos(5), cores.bloco, Modifier.weight(1f))
+            RegraPontos("−10", stringResource(R.string.ajuda_nota_0), cores.negativo, cores.negativo.copy(alpha = 0.12f), Modifier.weight(1f))
         }
     }
 }
@@ -898,21 +906,23 @@ private fun fundoPontos(pontos: Int): Color {
     }
 }
 
+@Composable
 private fun etiquetas(perfil: PerfilUtilizador): List<Pair<String, Boolean>> = buildList {
+    @Composable
     fun marca(texto: String, pontos: Int): Pair<String, Boolean> =
-        if (pontos == 0) "$texto · não conta" to false
-        else "$texto · −$pontos" to (pontos >= PONTOS_MAXIMOS)
+        if (pontos == 0) stringResource(R.string.condicao_nao_conta, texto) to false
+        else stringResource(R.string.condicao_pontos, texto, pontos) to (pontos >= PONTOS_MAXIMOS)
 
     when (perfil.tipoPraia) {
-        TIPO_PRAIA_MAR -> add("Só mar" to true)
-        TIPO_PRAIA_FLUVIAL -> add("Só fluviais" to true)
+        TIPO_PRAIA_MAR -> add(stringResource(R.string.so_mar) to true)
+        TIPO_PRAIA_FLUVIAL -> add(stringResource(R.string.so_fluviais) to true)
     }
-    add(marca("${perfil.temperaturaMinima.roundToInt()} °C ou mais", perfil.pontosTemperatura))
-    add(marca("Chuva até ${perfil.chuvaMaxima.roundToInt()}%", perfil.pontosChuva))
-    add(marca("Vento até ${descricaoVento(perfil.ventoMaximo).lowercase()}", perfil.pontosVento))
+    add(marca(stringResource(R.string.graus_ou_mais, perfil.temperaturaMinima.roundToInt()), perfil.pontosTemperatura))
+    add(marca(stringResource(R.string.chuva_ate, perfil.chuvaMaxima.roundToInt()), perfil.pontosChuva))
+    add(marca(stringResource(R.string.vento_ate, descricaoVento(perfil.ventoMaximo).lowercase()), perfil.pontosVento))
     if (perfil.tipoPraia != TIPO_PRAIA_FLUVIAL) {
-        add(marca("Ondas até ${decimal(perfil.marMaximo)} m", perfil.pontosMar))
-        add(marca("Água ${perfil.aguaMinima.roundToInt()} °C+", perfil.pontosAgua))
+        add(marca(stringResource(R.string.ondas_ate, decimal(perfil.marMaximo)), perfil.pontosMar))
+        add(marca(stringResource(R.string.agua_desde, perfil.aguaMinima.roundToInt()), perfil.pontosAgua))
     }
 }
 

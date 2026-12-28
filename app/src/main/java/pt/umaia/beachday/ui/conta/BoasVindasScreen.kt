@@ -42,6 +42,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -129,7 +130,7 @@ fun BoasVindasScreen(
 
                     Spacer(Modifier.height(24.dp))
                     Text(
-                        text = "BeachDay",
+                        text = stringResource(R.string.app_name),
                         style = MaterialTheme.typography.headlineMedium.copy(
                             fontSize = 40.sp,
                             lineHeight = 44.sp,
@@ -139,7 +140,7 @@ fun BoasVindasScreen(
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "A melhor praia para ir hoje, com a previsão do IPMA.",
+                        text = stringResource(R.string.boas_vindas),
                         style = MaterialTheme.typography.bodyLarge,
                         color = cores.topoTextoSecundario
                     )
@@ -149,15 +150,15 @@ fun BoasVindasScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Etiqueta("Nota de 0 a 10", fundo = cores.topoChip, cor = cores.topoTexto)
-                        Etiqueta("3 dias", fundo = cores.topoChip, cor = cores.topoTexto)
-                        Etiqueta("Perfis", fundo = cores.topoChip, cor = cores.topoTexto)
+                        Etiqueta(stringResource(R.string.nota_0_a_10), fundo = cores.topoChip, cor = cores.topoTexto)
+                        Etiqueta(stringResource(R.string.tres_dias), fundo = cores.topoChip, cor = cores.topoTexto)
+                        Etiqueta(stringResource(R.string.perfis), fundo = cores.topoChip, cor = cores.topoTexto)
                     }
                 }
 
                 Column(Modifier.padding(top = 24.dp)) {
                     BotaoEntrada(
-                        texto = "Iniciar sessão",
+                        texto = stringResource(R.string.iniciar_sessao),
                         icone = Icons.Outlined.AccountCircle,
                         principal = true,
                         aCarregar = aCarregar,
@@ -165,7 +166,7 @@ fun BoasVindasScreen(
                     )
                     Spacer(Modifier.height(10.dp))
                     BotaoEntrada(
-                        texto = "Criar conta",
+                        texto = stringResource(R.string.criar_conta),
                         icone = Icons.Outlined.PersonAdd,
                         principal = false,
                         aCarregar = false,
@@ -179,14 +180,13 @@ fun BoasVindasScreen(
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         Text(
-                            text = "Continuar como convidado",
+                            text = stringResource(R.string.continuar_convidado),
                             style = MaterialTheme.typography.labelLarge,
                             color = cores.topoTexto
                         )
                     }
                     Text(
-                        text = "Como convidado, os dados ficam só neste telemóvel. " +
-                            "Podes iniciar sessão mais tarde no ícone de pessoa, no topo.",
+                        text = stringResource(R.string.convidado_explicacao),
                         style = MaterialTheme.typography.bodySmall,
                         color = cores.topoTextoSecundario,
                         textAlign = TextAlign.Center,

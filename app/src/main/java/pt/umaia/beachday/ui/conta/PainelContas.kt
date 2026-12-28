@@ -52,6 +52,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -144,7 +145,7 @@ fun PainelContas(viewModel: ContaViewModel) {
                         ) {
                             Icon(
                                 imageVector = if (opcoesAbertas) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
-                                contentDescription = if (opcoesAbertas) "Esconder opções" else "Mostrar opções",
+                                contentDescription = if (opcoesAbertas) stringResource(R.string.esconder_opcoes) else stringResource(R.string.mostrar_opcoes),
                                 tint = cores.texto
                             )
                         }
@@ -155,30 +156,30 @@ fun PainelContas(viewModel: ContaViewModel) {
                         if (estado.temPassword && !estado.emailVerificado) {
                             LinhaAcao(
                                 icone = Icons.Outlined.MarkEmailUnread,
-                                texto = "Reenviar email de confirmação",
+                                texto = stringResource(R.string.reenviar_confirmacao),
                                 ativo = !aCarregar
                             ) { viewModel.reenviarVerificacao() }
                             Separador()
                             LinhaAcao(
                                 icone = Icons.Outlined.Check,
-                                texto = "Já confirmei o email",
+                                texto = stringResource(R.string.ja_confirmei),
                                 ativo = !aCarregar
                             ) { viewModel.jaVerifiquei() }
                             Separador()
                         }
-                        LinhaAcao(icone = Icons.Outlined.Sync, texto = "Sincronizar agora", ativo = !aCarregar) {
+                        LinhaAcao(icone = Icons.Outlined.Sync, texto = stringResource(R.string.sincronizar_agora), ativo = !aCarregar) {
                             viewModel.sincronizar()
                         }
                         Separador()
                         LinhaAcao(
                             icone = Icons.AutoMirrored.Outlined.Logout,
-                            texto = "Terminar sessão",
+                            texto = stringResource(R.string.terminar_sessao),
                             ativo = !aCarregar
                         ) { viewModel.terminarSessao() }
                         Separador()
                         LinhaAcao(
                             icone = Icons.Outlined.DeleteOutline,
-                            texto = "Apagar conta",
+                            texto = stringResource(R.string.apagar_conta),
                             ativo = !aCarregar,
                             cor = cores.negativo
                         ) { confirmarApagar = true }
@@ -188,11 +189,11 @@ fun PainelContas(viewModel: ContaViewModel) {
                 Cartao(preenchimento = PaddingValues(vertical = 4.dp), espaco = 0.dp) {
                     LinhaConvidado()
                     HorizontalDivider(color = cores.linha)
-                    LinhaAcao(icone = Icons.AutoMirrored.Outlined.Login, texto = "Iniciar sessão", ativo = !aCarregar) {
+                    LinhaAcao(icone = Icons.AutoMirrored.Outlined.Login, texto = stringResource(R.string.iniciar_sessao), ativo = !aCarregar) {
                         viewModel.abrirFolha(Folha.ENTRAR)
                     }
                     Separador()
-                    LinhaAcao(icone = Icons.Outlined.PersonAdd, texto = "Criar conta", ativo = !aCarregar) {
+                    LinhaAcao(icone = Icons.Outlined.PersonAdd, texto = stringResource(R.string.criar_conta), ativo = !aCarregar) {
                         viewModel.abrirFolha(Folha.CRIAR)
                     }
                 }
@@ -202,7 +203,7 @@ fun PainelContas(viewModel: ContaViewModel) {
                 Aviso(
                     icone = Icons.Outlined.Info,
                     cor = cores.azul,
-                    texto = "A sessão expirou. Volta a entrar para guardar os dados na nuvem."
+                    texto = stringResource(R.string.sessao_expirou_painel)
                 )
             }
             mensagem?.let { Aviso(icone = Icons.Outlined.Info, cor = cores.azul, texto = it) }
@@ -226,14 +227,14 @@ fun PainelContas(viewModel: ContaViewModel) {
             if (email != null || estado.sessaoExpirada || outrasContas.isNotEmpty()) {
                 Cartao(preenchimento = PaddingValues(vertical = 4.dp), espaco = 0.dp) {
                     if (email != null) {
-                        LinhaAcao(icone = Icons.Outlined.PersonAdd, texto = "Adicionar outra conta", ativo = !aCarregar) {
+                        LinhaAcao(icone = Icons.Outlined.PersonAdd, texto = stringResource(R.string.adicionar_conta), ativo = !aCarregar) {
                             viewModel.abrirFolha(Folha.ENTRAR)
                         }
                         Separador()
                     }
                     LinhaAcao(
                         icone = Icons.AutoMirrored.Outlined.Logout,
-                        texto = "Terminar sessão em todas as contas",
+                        texto = stringResource(R.string.terminar_todas),
                         ativo = !aCarregar && (email != null || estado.sessaoExpirada || outrasContas.any { !it.sessaoTerminada })
                     ) {
                         if (estado.sessaoExpirada) confirmarTerminar = true else viewModel.terminarTodas()
@@ -247,9 +248,9 @@ fun PainelContas(viewModel: ContaViewModel) {
         AlertDialog(
             onDismissRequest = { confirmarTerminar = false },
             shape = RoundedCornerShape(24.dp),
-            title = { Text("Terminar todas as sessões?") },
+            title = { Text(stringResource(R.string.terminar_todas_pergunta)) },
             text = {
-                Text("O que mudaste depois de a sessão expirar não está na nuvem e vai ser apagado.")
+                Text(stringResource(R.string.terminar_todas_aviso))
             },
             confirmButton = {
                 TextButton(
@@ -258,12 +259,12 @@ fun PainelContas(viewModel: ContaViewModel) {
                         viewModel.terminarTodas()
                     }
                 ) {
-                    Text("Terminar", color = cores.negativo)
+                    Text(stringResource(R.string.terminar), color = cores.negativo)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmarTerminar = false }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.cancelar))
                 }
             }
         )
@@ -273,11 +274,10 @@ fun PainelContas(viewModel: ContaViewModel) {
         AlertDialog(
             onDismissRequest = { confirmarApagar = false },
             shape = RoundedCornerShape(24.dp),
-            title = { Text("Apagar conta?") },
+            title = { Text(stringResource(R.string.apagar_conta_pergunta)) },
             text = {
                 Text(
-                    "A conta, a cópia na nuvem e os dados desta conta no telemóvel " +
-                        "são apagados para sempre."
+                    stringResource(R.string.apagar_conta_aviso)
                 )
             },
             confirmButton = {
@@ -287,12 +287,12 @@ fun PainelContas(viewModel: ContaViewModel) {
                         viewModel.apagarConta()
                     }
                 ) {
-                    Text("Apagar", color = cores.negativo)
+                    Text(stringResource(R.string.apagar), color = cores.negativo)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmarApagar = false }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.cancelar))
                 }
             }
         )
@@ -344,7 +344,7 @@ private fun LinhaConta(
                 }
             }
             if (conta.sessaoTerminada) {
-                Etiqueta("Sessão terminada")
+                Etiqueta(stringResource(R.string.sessao_terminada))
             }
         }
 
@@ -353,8 +353,8 @@ private fun LinhaConta(
                 modifier = Modifier.padding(start = 52.dp, top = 10.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                BotaoPequeno("Iniciar sessão", principal = true, ativo = ativo, onClick = onEntrar)
-                BotaoPequeno("Remover", principal = false, ativo = ativo, onClick = onRemover)
+                BotaoPequeno(stringResource(R.string.iniciar_sessao), principal = true, ativo = ativo, onClick = onEntrar)
+                BotaoPequeno(stringResource(R.string.remover), principal = false, ativo = ativo, onClick = onRemover)
             }
         }
     }
@@ -406,9 +406,9 @@ private fun LinhaConvidado() {
             Icon(Icons.Outlined.Person, contentDescription = null, tint = cores.textoSecundario)
         }
         Column(Modifier.weight(1f)) {
-            Text("Convidado", style = MaterialTheme.typography.titleSmall, color = cores.texto)
+            Text(stringResource(R.string.convidado), style = MaterialTheme.typography.titleSmall, color = cores.texto)
             Text(
-                "Os dados estão só neste telemóvel.",
+                stringResource(R.string.dados_so_telemovel),
                 style = MaterialTheme.typography.bodySmall,
                 color = cores.textoSecundario
             )

@@ -1,5 +1,6 @@
 package pt.umaia.beachday.ui.comum
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -61,6 +62,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -75,6 +77,7 @@ import com.google.firebase.auth.GoogleAuthProvider
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import pt.umaia.beachday.R
 import pt.umaia.beachday.data.conta.GestorContas
 import pt.umaia.beachday.data.conta.utilizadorAtual
 import pt.umaia.beachday.domain.PraiaRanking
@@ -176,7 +179,7 @@ fun BotaoAtualizar(
     } else {
         BotaoRedondo(
             icone = if (acabouDeAtualizar) Icons.Outlined.Check else Icons.Outlined.Refresh,
-            descricao = if (acabouDeAtualizar) "Atualizado agora" else "Atualizar previsão",
+            descricao = if (acabouDeAtualizar) stringResource(R.string.atualizado_agora) else stringResource(R.string.atualizar_previsao),
             onClick = onClick,
             ativo = ativo
         )
@@ -237,7 +240,7 @@ fun AvatarConta(
         (conta.providerData.firstOrNull { it.providerId == GoogleAuthProvider.PROVIDER_ID }?.photoUrl
             ?: conta.photoUrl)?.toString()
     }
-    val descricao = utilizador?.email?.let { "Contas. Sessão iniciada como $it" } ?: "Contas. Iniciar sessão"
+    val descricao = utilizador?.email?.let { stringResource(R.string.contas_com_sessao, it) } ?: stringResource(R.string.contas_sem_sessao)
 
     val base = modifier
         .size(tamanho)
@@ -436,7 +439,7 @@ fun AnelNota(nota: Int?, modifier: Modifier = Modifier) {
                 style = EstiloNumero.copy(fontSize = 30.sp, lineHeight = 32.sp),
                 color = cores.topoTexto
             )
-            Text("de 10", fontSize = 11.sp, color = cores.topoTextoSecundario)
+            Text(stringResource(R.string.nota_de_10), fontSize = 11.sp, color = cores.topoTextoSecundario)
         }
     }
 }
@@ -450,7 +453,7 @@ fun CartaoRanking(
     foraDoPerfil: Boolean = false,
     aCarregar: Boolean = false
 ) {
-    val tipo = if (item.praia.tipo == "fluvial") " · Fluvial" else ""
+    val tipo = if (item.praia.tipo == "fluvial") " · " + stringResource(R.string.fluvial) else ""
 
     Row(
         modifier = modifier
@@ -480,14 +483,14 @@ fun CartaoRanking(
             )
             if (foraDoPerfil || item.nota == null && !aCarregar) {
                 Text(
-                    text = if (foraDoPerfil) "Fora do perfil" else "Sem dados",
+                    text = if (foraDoPerfil) stringResource(R.string.fora_do_perfil) else stringResource(R.string.sem_dados),
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.85f)
                 )
             }
             if (item.avisoGrave) {
                 Etiqueta(
-                    texto = "Aviso do IPMA",
+                    texto = stringResource(R.string.aviso_do_ipma),
                     fundo = Color.Black.copy(alpha = 0.2f),
                     cor = Color.White,
                     icone = Icons.Outlined.WarningAmber
@@ -610,16 +613,16 @@ fun BotaoSecundario(
 
 private data class Separador(
     val rota: String,
-    val nome: String,
+    @param:StringRes val nome: Int,
     val icone: ImageVector
 )
 
 private val separadores = listOf(
-    Separador("dias", "Praias", Icons.Outlined.Home),
-    Separador("favoritas", "Favoritas", Icons.Outlined.StarBorder),
-    Separador("historico", "Histórico", Icons.Outlined.History),
-    Separador("perfil", "Perfis", Icons.Outlined.Tune),
-    Separador("definicoes", "Definições", Icons.Outlined.Settings)
+    Separador("dias", R.string.separador_praias, Icons.Outlined.Home),
+    Separador("favoritas", R.string.favoritas, Icons.Outlined.StarBorder),
+    Separador("historico", R.string.historico, Icons.Outlined.History),
+    Separador("perfil", R.string.perfis, Icons.Outlined.Tune),
+    Separador("definicoes", R.string.definicoes, Icons.Outlined.Settings)
 )
 
 @Composable
@@ -668,7 +671,7 @@ fun NavegacaoInferior(rotaAtual: String?, onAbrir: (String) -> Unit) {
                         Icon(
                             imageVector = separador.icone,
                             // Sem legenda visível: o nome fica para o leitor de ecrã
-                            contentDescription = separador.nome,
+                            contentDescription = stringResource(separador.nome),
                             tint = if (ativo) Color.White else cores.textoSecundario,
                             modifier = Modifier.size(22.dp)
                         )
@@ -698,10 +701,24 @@ fun mesCurto(dia: String): String = formatar(dia, "MMM").replace(".", "")
 
 fun diaDoMes(dia: String): String = dia.takeLast(2).trimStart('0')
 
+@Composable
+fun descricaoVento(classe: Int): String = when (classe) {
+    1 -> stringResource(R.string.vento_fraco)
+    2 -> stringResource(R.string.vento_moderado)
+    3 -> stringResource(R.string.vento_forte)
+    4 -> stringResource(R.string.vento_muito_forte)
+    else -> stringResource(R.string.sem_dados)
+}
+
+@Composable
 fun textoAtualizacao(instante: Long?): String {
-    if (instante == null) return "Ainda sem dados guardados"
-    val formato = SimpleDateFormat("dd/MM 'às' HH:mm", Portugues)
-    return "Atualizado: ${formato.format(Date(instante))}"
+    if (instante == null) return stringResource(R.string.sem_dados_guardados)
+    val data = Date(instante)
+    return stringResource(
+        R.string.atualizado_em,
+        SimpleDateFormat("dd/MM", Portugues).format(data),
+        SimpleDateFormat("HH:mm", Portugues).format(data)
+    )
 }
 
 /** Limita o texto sem partir um emoji a meio. */

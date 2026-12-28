@@ -1,8 +1,11 @@
 package pt.umaia.beachday.ui.theme
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import pt.umaia.beachday.R
 
 // Cores que não mudam entre o tema claro e o escuro
 val Destaque = Color(0xFFE2636D)
@@ -93,9 +96,10 @@ fun coresNota(nota: Int?): List<Color> = when {
 
 fun pincelNota(nota: Int?): Brush = Brush.linearGradient(coresNota(nota))
 
+@Composable
 fun textoNota(nota: Int?): String = when {
-    nota == null -> "Sem dados"
-    nota >= 7 -> "Bom dia de praia"
-    nota >= 4 -> "Dia razoável"
-    else -> "Dia fraco"
+    nota == null -> stringResource(R.string.sem_dados)
+    nota >= 7 -> stringResource(R.string.nota_boa)
+    nota >= 4 -> stringResource(R.string.nota_media)
+    else -> stringResource(R.string.nota_ma)
 }

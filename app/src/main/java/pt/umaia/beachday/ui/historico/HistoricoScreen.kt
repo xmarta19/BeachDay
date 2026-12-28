@@ -31,12 +31,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import pt.umaia.beachday.R
 import pt.umaia.beachday.domain.VisitaComPraia
 import pt.umaia.beachday.ui.comum.Aviso
 import pt.umaia.beachday.ui.comum.BotaoRedondo
@@ -65,11 +67,11 @@ fun HistoricoScreen(
         modifier = modifier,
         cabecalho = {
             CabecalhoTitulo(
-                titulo = "Histórico",
+                titulo = stringResource(R.string.historico),
                 subtitulo = when (visitas.size) {
-                    0 -> "As praias onde já foste"
-                    1 -> "1 visita registada"
-                    else -> "${visitas.size} visitas registadas"
+                    0 -> stringResource(R.string.historico_nenhuma)
+                    1 -> stringResource(R.string.historico_uma)
+                    else -> stringResource(R.string.historico_varias, visitas.size)
                 },
                 onAbrirConta = onAbrirConta
             )
@@ -85,7 +87,7 @@ fun HistoricoScreen(
                     Aviso(
                         icone = Icons.Outlined.History,
                         cor = cores.textoSecundario,
-                        texto = "Ainda não registaste nenhuma visita. Abre uma praia e toca no +."
+                        texto = stringResource(R.string.historico_vazio)
                     )
                 }
             }
@@ -143,7 +145,7 @@ fun HistoricoScreen(
                                     maxLines = if (inteiro) Int.MAX_VALUE else 2,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.clickable(
-                                        onClickLabel = if (inteiro) "Mostrar menos" else "Mostrar tudo"
+                                        onClickLabel = if (inteiro) stringResource(R.string.mostrar_menos) else stringResource(R.string.mostrar_tudo)
                                     ) { inteiro = !inteiro }
                                 )
                             }
@@ -152,7 +154,7 @@ fun HistoricoScreen(
                         Box {
                             BotaoRedondo(
                                 icone = Icons.Outlined.DeleteOutline,
-                                descricao = "Apagar visita a ${visita.nomePraia}",
+                                descricao = stringResource(R.string.apagar_visita_a, visita.nomePraia),
                                 onClick = { aApagar = visita },
                                 cor = cores.textoSecundario,
                                 fundo = cores.chip,
@@ -169,8 +171,8 @@ fun HistoricoScreen(
         AlertDialog(
             onDismissRequest = { aApagar = null },
             shape = RoundedCornerShape(24.dp),
-            title = { Text("Apagar visita") },
-            text = { Text("Queres apagar a visita a \"${visita.nomePraia}\"?") },
+            title = { Text(stringResource(R.string.apagar_visita)) },
+            text = { Text(stringResource(R.string.apagar_visita_pergunta, visita.nomePraia)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -178,12 +180,12 @@ fun HistoricoScreen(
                         aApagar = null
                     }
                 ) {
-                    Text("Apagar")
+                    Text(stringResource(R.string.apagar))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { aApagar = null }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.cancelar))
                 }
             }
         )

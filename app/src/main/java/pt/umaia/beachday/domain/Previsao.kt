@@ -9,8 +9,6 @@ import pt.umaia.beachday.data.local.PerfilUtilizador
 import pt.umaia.beachday.data.local.Praia
 import pt.umaia.beachday.data.remote.AvisoIpma
 
-const val NOME_PERFIL_PREDEFINIDO = "Apanhar sol"
-
 enum class Condicao { TEMPERATURA, CHUVA, VENTO, MAR, AGUA }
 
 // Pontos que um perfil pode tirar por cada condição que falha
@@ -25,7 +23,6 @@ const val ICONE_PREDEFINIDO = "ondas"
 
 data class Penalizacao(
     val condicao: Condicao,
-    val motivo: String,
     val pontos: Int
 )
 
@@ -142,15 +139,9 @@ fun avaliar(
     return Avaliacao(nota, lista)
 }
 
-private fun MutableList<Penalizacao>.tirar(pontos: Int, condicao: Condicao, motivo: String) {
-    if (pontos > 0) add(Penalizacao(condicao, motivo, pontos))
+private fun MutableList<Penalizacao>.tirar(pontos: Int, condicao: Condicao) {
+    if (pontos > 0) add(Penalizacao(condicao, pontos))
 }
-
-private fun decimal(valor: Double): String =
-    String.format(Locale.forLanguageTag("pt-PT"), "%.1f", valor)
-
-private fun inteiro(valor: Double): String =
-    String.format(Locale.forLanguageTag("pt-PT"), "%.0f", valor)
 
 private fun MutableList<Penalizacao>.penalizacoesSol(
     temperatura: Double,
@@ -165,7 +156,7 @@ private fun MutableList<Penalizacao>.penalizacoesSol(
             temperatura >= 18 -> 2
             else -> 4
         },
-        Condicao.TEMPERATURA, "Temperatura de ${decimal(temperatura)} °C"
+        Condicao.TEMPERATURA
     )
     tirar(
         when {
@@ -174,7 +165,7 @@ private fun MutableList<Penalizacao>.penalizacoesSol(
             chuva <= 60 -> 3
             else -> 5
         },
-        Condicao.CHUVA, "Chuva de ${inteiro(chuva)}%"
+        Condicao.CHUVA
     )
     tirar(
         when {
@@ -182,7 +173,7 @@ private fun MutableList<Penalizacao>.penalizacoesSol(
             vento == 3 -> 2
             else -> 0
         },
-        Condicao.VENTO, "Vento ${descricaoVento(vento).lowercase()}"
+        Condicao.VENTO
     )
     if (mar != null) {
         tirar(
@@ -191,7 +182,7 @@ private fun MutableList<Penalizacao>.penalizacoesSol(
                 mar >= 1.5 -> 2
                 else -> 0
             },
-            Condicao.MAR, "Mar de ${decimal(mar)} m"
+            Condicao.MAR
         )
     }
     if (agua != null) {
@@ -202,7 +193,7 @@ private fun MutableList<Penalizacao>.penalizacoesSol(
                 agua < 20 -> 1
                 else -> 0
             },
-            Condicao.AGUA, "Água a ${decimal(agua)} °C"
+            Condicao.AGUA
         )
     }
 }
@@ -219,32 +210,24 @@ private fun MutableList<Penalizacao>.penalizacoesPersonalizadas(
     mar: Double?,
     agua: Double?
 ) {
-    fun falha(falhou: Boolean, pontos: Int, condicao: Condicao, motivo: String) {
-        if (falhou) tirar(pontos, condicao, motivo)
+    fun falha(falhou: Boolean, pontos: Int, condicao: Condicao) {
+        if (falhou) tirar(pontos, condicao)
     }
 
     falha(temperatura < limites.temperaturaMinima, limites.pontosTemperatura,
-        Condicao.TEMPERATURA, "Temperatura de ${decimal(temperatura)} °C")
+        Condicao.TEMPERATURA)
     falha(chuva > limites.chuvaMaxima, limites.pontosChuva,
-        Condicao.CHUVA, "Chuva de ${inteiro(chuva)}%")
+        Condicao.CHUVA)
     falha(vento > limites.ventoMaximo, limites.pontosVento,
-        Condicao.VENTO, "Vento ${descricaoVento(vento).lowercase()}")
+        Condicao.VENTO)
     if (mar != null) {
         falha(mar > limites.marMaximo, limites.pontosMar,
-            Condicao.MAR, "Ondas de ${decimal(mar)} m")
+            Condicao.MAR)
     }
     if (agua != null) {
         falha(agua < limites.aguaMinima, limites.pontosAgua,
-            Condicao.AGUA, "Água a ${decimal(agua)} °C")
+            Condicao.AGUA)
     }
-}
-
-fun descricaoVento(classe: Int): String = when (classe) {
-    1 -> "Fraco"
-    2 -> "Moderado"
-    3 -> "Forte"
-    4 -> "Muito forte"
-    else -> "Sem dados"
 }
 
 data class PraiaRanking(

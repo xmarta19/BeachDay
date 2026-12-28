@@ -1,3 +1,295 @@
 <resources>
     <string name="app_name">BeachDay</string>
+
+    <!-- Geral -->
+    <string name="cancelar">Cancelar</string>
+    <string name="apagar">Apagar</string>
+    <string name="guardar">Guardar</string>
+    <string name="fechar">Fechar</string>
+    <string name="voltar">Voltar</string>
+    <string name="sem_dados">Sem dados</string>
+    <string name="tentar_outra_vez">Tentar outra vez</string>
+    <string name="convidado">Convidado</string>
+    <string name="hoje">hoje</string>
+    <string name="amanha">amanhã</string>
+    <string name="depois_de_amanha">depois de amanhã</string>
+    <string name="valor_graus">%1$s °C</string>
+    <string name="valor_percentagem">%1$s%%</string>
+    <string name="valor_metros">%1$s m</string>
+
+    <!-- Separadores -->
+    <string name="separador_praias">Praias</string>
+    <string name="favoritas">Favoritas</string>
+    <string name="historico">Histórico</string>
+    <string name="perfis">Perfis</string>
+    <string name="definicoes">Definições</string>
+
+    <!-- Nota -->
+    <string name="nota_boa">Bom dia de praia</string>
+    <string name="nota_media">Dia razoável</string>
+    <string name="nota_ma">Dia fraco</string>
+    <string name="nota_de_10">de 10</string>
+    <string name="fora_do_perfil">Fora do perfil</string>
+    <string name="aviso_do_ipma">Aviso do IPMA</string>
+
+    <!-- Vento -->
+    <string name="vento_fraco">Fraco</string>
+    <string name="vento_moderado">Moderado</string>
+    <string name="vento_forte">Forte</string>
+    <string name="vento_muito_forte">Muito forte</string>
+    <string name="vento_direcao">· de %1$s</string>
+    <string name="vento_terral">terral</string>
+    <string name="vento_do_mar">do mar</string>
+    <string name="vento_lateral">lateral</string>
+
+    <!-- Atualização e ligação -->
+    <string name="atualizar_previsao">Atualizar previsão</string>
+    <string name="atualizado_agora">Atualizado agora</string>
+    <string name="sem_dados_guardados">Ainda sem dados guardados</string>
+    <string name="atualizado_em">Atualizado: %1$s às %2$s</string>
+    <string name="atualizado_dados_ipma">%1$s · Dados do IPMA</string>
+    <string name="sem_ligacao">Sem ligação à internet.</string>
+    <string name="sem_ligacao_lista">Sem ligação. A mostrar os últimos dados guardados.</string>
+    <string name="sem_ligacao_detalhe">Sem ligação. A mostrar os dados guardados.</string>
+    <string name="sem_ligacao_nem_dados">Sem ligação à internet e sem dados guardados.</string>
+    <string name="nao_tens_ligacao">Não tens ligação à internet.</string>
+    <string name="nao_atualizou">Não foi possível atualizar. %1$s.</string>
+    <string name="nao_atualizou_detalhe">Não foi possível atualizar. A mostrar os dados guardados.</string>
+    <string name="sem_avisos_ipma">Não foi possível ver os avisos do IPMA.</string>
+    <string name="erro_ligar_ipma">Não foi possível ligar ao IPMA.</string>
+    <string name="erro_resposta_ipma">O IPMA respondeu com um erro (%1$s).</string>
+    <string name="erro_formato_ipma">O IPMA enviou dados num formato inesperado.</string>
+
+    <!-- Dias -->
+    <string name="quando_vais">Quando vais à praia?</string>
+    <string name="perfil_atual">Perfil: %1$s</string>
+    <string name="mar_so_3_dias">O IPMA só tem previsão do mar para 3 dias.</string>
+    <string name="melhor_com_aviso">Aviso do IPMA · %1$s</string>
+    <string name="melhor_praia">Melhor: %1$s</string>
+    <string name="hoje_data">HOJE · %1$s</string>
+    <string name="mar_sem_dados">Mar: sem dados</string>
+    <string name="ver_praias_hoje">Ver as praias de hoje</string>
+
+    <!-- Lista de praias -->
+    <string name="melhores_praias">Melhores praias</string>
+    <string name="mudar_dia">Mudar dia</string>
+    <string name="pesquisar_praia">Pesquisar praia</string>
+    <string name="limpar_pesquisa">Limpar pesquisa</string>
+    <string name="todas_as_regioes">Todas as regiões</string>
+    <string name="uma_praia">1 praia</string>
+    <string name="numero_praias">%1$s praias</string>
+    <string name="tipo_mar">Mar</string>
+    <string name="tipo_fluviais">Fluviais</string>
+    <string name="tipo_todas">Todas</string>
+    <string name="perfil_so_mar">Perfil %1$s: só praias de mar.</string>
+    <string name="perfil_so_fluviais">Perfil %1$s: só praias fluviais.</string>
+    <string name="perfil_mesma_nota">Perfil %1$s. Praias com os mesmos dados do IPMA têm a mesma nota.</string>
+    <string name="perfil_fluviais_sem_mar">Perfil %1$s. As praias fluviais não usam os dados do mar.</string>
+    <string name="nenhuma_praia">Nenhuma praia encontrada com estes filtros.</string>
+    <string name="sem_dados_mostrar">Sem dados para mostrar</string>
+    <string name="precisa_ligar_ipma">A app precisa de ligar ao IPMA pelo menos uma vez.</string>
+
+    <!-- Detalhe da praia -->
+    <string name="registar_visita">Registar visita</string>
+    <string name="remover_favorita">Remover das favoritas</string>
+    <string name="adicionar_favorita">Adicionar às favoritas</string>
+    <string name="fluvial">Fluvial</string>
+    <string name="costeira">Costeira</string>
+    <string name="hoje_maiuscula">Hoje</string>
+    <string name="amanha_maiuscula">Amanhã</string>
+    <string name="perfil_e_so_mar">O perfil %1$s é só para praias de mar.</string>
+    <string name="perfil_e_so_fluvial">O perfil %1$s é só para praias fluviais.</string>
+    <string name="a_carregar_previsao">A carregar a previsão...</string>
+    <string name="erro_tenta_mais_tarde">%1$s Tenta outra vez mais tarde.</string>
+    <string name="sem_dados_dia">Sem dados para este dia.</string>
+    <string name="a_associar">a associar</string>
+    <string name="nao_aplicavel">não aplicável</string>
+    <string name="origem_dados">Tempo: %1$s · Mar: %2$s · IPMA\nDados regionais, não medidos nesta praia.</string>
+    <string name="empatado">Empatado</string>
+    <string name="melhor_dos_3_dias">Melhor dos 3 dias</string>
+    <string name="perfil_nome">Perfil %1$s</string>
+    <string name="temperatura_maxima">Temperatura máxima</string>
+    <string name="probabilidade_chuva">Probabilidade de chuva</string>
+    <string name="vento">Vento</string>
+    <string name="altura_maxima_mar">Altura máxima do mar</string>
+    <string name="temperatura_agua">Temperatura da água</string>
+    <string name="aviso_vermelho">vermelho</string>
+    <string name="aviso_laranja">laranja</string>
+    <string name="aviso_amarelo">amarelo</string>
+    <string name="aviso_nivel">Aviso %1$s: %2$s</string>
+    <string name="centrar_mapa">Voltar a centrar o mapa na praia</string>
+    <string name="creditos_mapa">© OpenStreetMap contributors</string>
+    <string name="como_chegar">Como chegar</string>
+    <string name="abre_google_maps">abre o Google Maps</string>
+    <string name="sem_app_ligacao">Não há nenhuma app para abrir esta ligação.</string>
+    <string name="visita_a">Visita a %1$s</string>
+    <string name="como_correu">Como correu?</string>
+    <string name="comentario_opcional">Comentário (opcional)</string>
+
+    <!-- Favoritas e histórico -->
+    <string name="favoritas_subtitulo">Notas para %1$s · perfil %2$s</string>
+    <string name="favoritas_vazio">Ainda não tens favoritas. Abre uma praia e toca na estrela.</string>
+    <string name="historico_nenhuma">As praias onde já foste</string>
+    <string name="historico_uma">1 visita registada</string>
+    <string name="historico_varias">%1$s visitas registadas</string>
+    <string name="historico_vazio">Ainda não registaste nenhuma visita. Abre uma praia e toca no +.</string>
+    <string name="mostrar_menos">Mostrar menos</string>
+    <string name="mostrar_tudo">Mostrar tudo</string>
+    <string name="apagar_visita_a">Apagar visita a %1$s</string>
+    <string name="apagar_visita">Apagar visita</string>
+    <string name="apagar_visita_pergunta">Queres apagar a visita a \"%1$s\"?</string>
+
+    <!-- Perfis -->
+    <string name="perfil_predefinido">Apanhar sol</string>
+    <string name="perfis_subtitulo">O que vais fazer à praia? O perfil escolhido decide como a nota é calculada.</string>
+    <string name="predefinido_em_uso">Predefinido · em uso</string>
+    <string name="predefinido">Predefinido</string>
+    <string name="criado_por_ti_em_uso">Criado por ti · em uso</string>
+    <string name="criado_por_ti">Criado por ti</string>
+    <string name="criar_perfil">Criar perfil</string>
+    <string name="apagar_perfil">Apagar perfil</string>
+    <string name="apagar_perfil_pergunta">Queres apagar o perfil \"%1$s\"?</string>
+    <string name="editar_nome">Editar %1$s</string>
+    <string name="apagar_nome">Apagar %1$s</string>
+    <string name="novo_perfil">Novo perfil</string>
+    <string name="editar_perfil">Editar perfil</string>
+    <string name="nome_do_perfil">Nome do perfil</string>
+    <string name="guardar_perfil">Guardar perfil</string>
+    <string name="escolher_icone">Escolher ícone</string>
+    <string name="icone_do_perfil">Ícone do perfil: %1$s</string>
+    <string name="icone_titulo">Ícone do perfil</string>
+    <string name="icone_ondas">Ondas</string>
+    <string name="icone_sol">Sol</string>
+    <string name="icone_guarda_sol">Guarda-sol</string>
+    <string name="icone_barco">Barco</string>
+    <string name="icone_mergulho">Mergulho</string>
+    <string name="icone_familia">Família</string>
+
+    <!-- Condições dos perfis -->
+    <string name="temperatura_ar">Temperatura do ar</string>
+    <string name="chuva">Chuva</string>
+    <string name="altura_ondas">Altura das ondas</string>
+    <string name="graus_ou_mais">%1$s °C ou mais</string>
+    <string name="ate_percentagem">Até %1$s%%</string>
+    <string name="ate">Até %1$s</string>
+    <string name="ate_metros">Até %1$s m</string>
+    <string name="chuva_ate">Chuva até %1$s%%</string>
+    <string name="vento_ate">Vento até %1$s</string>
+    <string name="ondas_ate">Ondas até %1$s m</string>
+    <string name="agua_desde">Água %1$s °C+</string>
+    <string name="so_mar">Só mar</string>
+    <string name="so_fluviais">Só fluviais</string>
+    <string name="condicao_nao_conta">%1$s · não conta</string>
+    <string name="condicao_pontos">%1$s · −%2$s</string>
+    <string name="ajustar">Ajustar</string>
+    <string name="se_nao_cumprir">Se não cumprir</string>
+    <string name="menos_pontos">Menos pontos</string>
+    <string name="mais_pontos">Mais pontos</string>
+
+    <!-- Ajuda da nota -->
+    <string name="como_funciona_nota">Como funciona a nota</string>
+    <string name="ajuda_inicio">início</string>
+    <string name="ajuda_chuva">chuva</string>
+    <string name="ajuda_vento">vento</string>
+    <string name="ajuda_nota">nota</string>
+    <string name="ajuda_nao_conta">não conta</string>
+    <string name="ajuda_1_a_9">−1 a −9</string>
+    <string name="ajuda_tira_pontos">tira pontos</string>
+    <string name="ajuda_nota_0">nota 0</string>
+
+    <!-- Definições -->
+    <string name="definicoes_subtitulo">Aparência, conta e informação da app.</string>
+    <string name="aparencia">Aparência</string>
+    <string name="tema">Tema</string>
+    <string name="tema_sistema">Sistema</string>
+    <string name="tema_claro">Claro</string>
+    <string name="tema_escuro">Escuro</string>
+    <string name="tema_explicacao">\"Sistema\" segue o modo claro ou escuro do telemóvel.</string>
+    <string name="conta">Conta</string>
+    <string name="inicia_sessao_guardar">Inicia sessão para guardar na nuvem.</string>
+    <string name="sobre">Sobre</string>
+    <string name="previsao_tempo_mar">Previsão do tempo e do mar</string>
+    <string name="fonte_ipma">IPMA · api.ipma.pt</string>
+    <string name="mapas">Mapas</string>
+    <string name="projeto_umaia">BeachDay · Projeto UMAIA</string>
+
+    <!-- Boas-vindas -->
+    <string name="boas_vindas">A melhor praia para ir hoje, com a previsão do IPMA.</string>
+    <string name="nota_0_a_10">Nota de 0 a 10</string>
+    <string name="tres_dias">3 dias</string>
+    <string name="continuar_convidado">Continuar como convidado</string>
+    <string name="convidado_explicacao">Como convidado, os dados ficam só neste telemóvel. Podes iniciar sessão mais tarde no ícone de pessoa, no topo.</string>
+
+    <!-- Conta -->
+    <string name="iniciar_sessao">Iniciar sessão</string>
+    <string name="criar_conta">Criar conta</string>
+    <string name="contas_com_sessao">Contas. Sessão iniciada como %1$s</string>
+    <string name="contas_sem_sessao">Contas. Iniciar sessão</string>
+    <string name="continuar_google">Continuar com Google</string>
+    <string name="ou_com_email">ou com email</string>
+    <string name="email">Email</string>
+    <string name="password">Password</string>
+    <string name="password_minimo">Pelo menos 6 caracteres</string>
+    <string name="esconder_password">Esconder password</string>
+    <string name="mostrar_password">Mostrar password</string>
+    <string name="a_criar_conta">A criar conta...</string>
+    <string name="a_iniciar_sessao">A iniciar sessão...</string>
+    <string name="usar_outra_conta">Usar outra conta</string>
+    <string name="ja_tens_conta">Já tens conta? Iniciar sessão</string>
+    <string name="esqueci_password">Esqueci-me da password</string>
+    <string name="esconder_opcoes">Esconder opções</string>
+    <string name="mostrar_opcoes">Mostrar opções</string>
+    <string name="reenviar_confirmacao">Reenviar email de confirmação</string>
+    <string name="ja_confirmei">Já confirmei o email</string>
+    <string name="sincronizar_agora">Sincronizar agora</string>
+    <string name="terminar_sessao">Terminar sessão</string>
+    <string name="apagar_conta">Apagar conta</string>
+    <string name="sessao_expirou_painel">A sessão expirou. Volta a entrar para guardar os dados na nuvem.</string>
+    <string name="adicionar_conta">Adicionar outra conta</string>
+    <string name="terminar_todas">Terminar sessão em todas as contas</string>
+    <string name="terminar_todas_pergunta">Terminar todas as sessões?</string>
+    <string name="terminar_todas_aviso">O que mudaste depois de a sessão expirar não está na nuvem e vai ser apagado.</string>
+    <string name="terminar">Terminar</string>
+    <string name="apagar_conta_pergunta">Apagar conta?</string>
+    <string name="apagar_conta_aviso">A conta, a cópia na nuvem e os dados desta conta no telemóvel são apagados para sempre.</string>
+    <string name="sessao_terminada">Sessão terminada</string>
+    <string name="remover">Remover</string>
+    <string name="dados_so_telemovel">Os dados estão só neste telemóvel.</string>
+
+    <!-- Mensagens da conta -->
+    <string name="mudaste_para">Mudaste para %1$s.</string>
+    <string name="sessao_iniciada">Sessão iniciada como %1$s.</string>
+    <string name="dados_depois">Os teus dados aparecem quando a nuvem responder.</string>
+    <string name="conta_criada">Conta criada. Enviámos um email para confirmares o endereço.</string>
+    <string name="conta_criada_sem_email">Conta criada. O email de confirmação falhou: pede outro no painel da conta.</string>
+    <string name="confirmacao_reenviada">Enviámos outra vez o email de confirmação.</string>
+    <string name="email_confirmado">Email confirmado.</string>
+    <string name="email_por_confirmar">O email ainda não está confirmado.</string>
+    <string name="escreve_email">Escreve o teu email primeiro.</string>
+    <string name="recuperacao_enviada">Enviámos um email para recuperares a password.</string>
+    <string name="dados_sincronizados">Dados sincronizados.</string>
+    <string name="sessao_terminada_nuvem">Sessão terminada. Os dados da conta ficaram guardados na nuvem.</string>
+    <string name="terminaste_todas">Terminaste sessão em todas as contas.</string>
+    <string name="conta_apagada">Conta apagada.</string>
+    <string name="preenche_dados">Preenche o email e a password.</string>
+
+    <!-- Erros da conta -->
+    <string name="erro_por_enviar">Há alterações por guardar na nuvem. Liga-te à internet e tenta outra vez.</string>
+    <string name="erro_nuvem">Não foi possível ligar à nuvem. Tenta outra vez.</string>
+    <string name="erro_outra_conta">A sessão expirou e os dados deste telemóvel são dessa conta. Volta a entrar nela ou termina sessão em todas as contas.</string>
+    <string name="erro_sessao_expirou">A sessão expirou. Inicia sessão outra vez.</string>
+    <string name="erro_google_diferente">Escolheste outra conta Google. Escolhe %1$s.</string>
+    <string name="erro_sem_google">Não há nenhuma conta Google neste telemóvel. Adiciona uma nas definições do telemóvel.</string>
+    <string name="erro_entrar_de_novo">Por segurança, termina sessão, inicia sessão outra vez e depois apaga a conta.</string>
+    <string name="erro_password_curta">A password tem de ter pelo menos 6 caracteres.</string>
+    <string name="erro_email_com_password">Este email já tem conta com password. Inicia sessão com email e password.</string>
+    <string name="erro_email_usado">Já existe uma conta com este email. Inicia sessão.</string>
+    <string name="erro_conta_desativada">Esta conta foi desativada.</string>
+    <string name="erro_sem_conta">Não existe nenhuma conta com este email. Cria uma conta.</string>
+    <string name="erro_tentativas">Demasiadas tentativas. Espera um pouco e tenta outra vez.</string>
+    <string name="erro_email_invalido">Este email não é válido.</string>
+    <string name="erro_dados_incorretos">Email ou password incorretos.</string>
+    <string name="erro_google">Não foi possível confirmar a conta Google. Tenta outra vez.</string>
+    <string name="erro_sincronizar">Não foi possível sincronizar os dados (%1$s).</string>
+    <string name="erro_geral">Ocorreu um erro. Tenta outra vez.</string>
 </resources>
