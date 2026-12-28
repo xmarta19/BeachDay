@@ -2,7 +2,7 @@
 
 App Android que ajuda a escolher a melhor praia para o teu dia. Cada uma das 981 praias recebe uma nota de 0 a 10, calculada com as previsões do IPMA.
 
-https://github.com/user-attachments/assets/8033204d-b89e-4891-904a-8b9beb1a1525
+https://github.com/user-attachments/assets/4b3f43df-94e8-4f79-9e79-5e21f0219135
 
 ## Ecrãs principais
 
