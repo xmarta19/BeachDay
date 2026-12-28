@@ -5,6 +5,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.TimeZone
+import kotlin.math.asin
+import kotlin.math.cos
+import kotlin.math.pow
+import kotlin.math.sin
+import kotlin.math.sqrt
 import pt.umaia.beachday.data.local.PerfilUtilizador
 import pt.umaia.beachday.data.local.Praia
 import pt.umaia.beachday.data.remote.AvisoIpma
@@ -235,8 +240,32 @@ data class PraiaRanking(
     val nota: Int?,
     val avisoGrave: Boolean = false,
     /** Falta a previsão do mar: a nota usa só o tempo e pode estar alta demais. */
-    val semMar: Boolean = false
+    val semMar: Boolean = false,
+    /** Só tem valor quando a lista está ordenada por distância. */
+    val distanciaKm: Double? = null
 )
+
+data class Posicao(val latitude: Double, val longitude: Double)
+
+private const val RAIO_TERRA_KM = 6371.0
+
+/** Distância em linha reta entre dois pontos (fórmula de Haversine). */
+fun distanciaKm(de: Posicao, para: Posicao): Double {
+    val latitude1 = Math.toRadians(de.latitude)
+    val latitude2 = Math.toRadians(para.latitude)
+    val meiaLatitude = (latitude2 - latitude1) / 2
+    val meiaLongitude = Math.toRadians(para.longitude - de.longitude) / 2
+    val a = sin(meiaLatitude).pow(2) +
+        cos(latitude1) * cos(latitude2) * sin(meiaLongitude).pow(2)
+    return 2 * RAIO_TERRA_KM * asin(sqrt(a.coerceAtMost(1.0)))
+}
+
+/** As praias mais próximas primeiro. A nota de cada uma não muda. */
+fun ordenarPorDistancia(lista: List<PraiaRanking>, posicao: Posicao): List<PraiaRanking> =
+    lista.map {
+        val praia = Posicao(it.praia.latitude, it.praia.longitude)
+        it.copy(distanciaKm = distanciaKm(posicao, praia))
+    }.sortedBy { it.distanciaKm }
 
 /**
  * Área de aviso do IPMA (distrito) de uma praia de mar, pela posição na costa.

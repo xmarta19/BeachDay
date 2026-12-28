@@ -1,5 +1,8 @@
 package pt.umaia.beachday.ui.praias
 
+import android.Manifest
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -25,6 +28,7 @@ import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -45,11 +49,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import pt.umaia.beachday.R
+import pt.umaia.beachday.data.podeLocalizar
 import pt.umaia.beachday.domain.TIPO_PRAIA_MAR
 import pt.umaia.beachday.domain.tipoPraiaDoPerfil
 import pt.umaia.beachday.ui.comum.AvatarConta
@@ -102,10 +109,21 @@ fun ListaPraiasScreen(
     val tipoDoPerfil = tipoPraiaDoPerfil(perfil)
     val cores = BeachDay.cores
 
+    val posicao by viewModel.posicao.collectAsState()
+    val aLocalizar by viewModel.aLocalizar.collectAsState()
+    val erroLocalizacao by viewModel.erroLocalizacao.collectAsState()
+    val porDistancia = posicao != null
+    val contexto = LocalContext.current
+    val pedirLocalizacao = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { autorizada ->
+        if (autorizada) viewModel.ordenarPelaDistancia() else viewModel.localizacaoRecusada()
+    }
+
     // Com outros filtros, a lista começa do topo. Ao voltar do detalhe fica onde estava
     val posicaoLista = rememberLazyListState()
     val idPerfil by viewModel.idPerfil.collectAsState()
-    val filtros = "$pesquisa|$regiao|$tipo|$dia|$idPerfil"
+    val filtros = "$pesquisa|$regiao|$tipo|$dia|$idPerfil|$porDistancia"
     var filtrosVistos by rememberSaveable { mutableStateOf(filtros) }
     LaunchedEffect(filtros) {
         if (filtros != filtrosVistos) {
@@ -144,7 +162,12 @@ fun ListaPraiasScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         color = cores.topoTextoSecundario
                     )
-                    Text(stringResource(R.string.melhores_praias), style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        text = stringResource(
+                            if (porDistancia) R.string.praias_mais_proximas else R.string.melhores_praias
+                        ),
+                        style = MaterialTheme.typography.titleLarge
+                    )
                 }
                 BotaoAtualizar(
                     aAtualizar = aAtualizar,
@@ -193,6 +216,12 @@ fun ListaPraiasScreen(
                 }
             }
 
+            erroLocalizacao?.let { motivo ->
+                item {
+                    Aviso(icone = Icons.Outlined.Place, cor = cores.negativo, texto = motivo)
+                }
+            }
+
             if (semAvisos) {
                 item {
                     Text(
@@ -211,12 +240,41 @@ fun ListaPraiasScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
-                    SeletorRegiao(regiao) { viewModel.escolherRegiao(it) }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        val todas = stringResource(R.string.todas_as_regioes)
+                        Seletor(
+                            icone = Icons.Outlined.Place,
+                            texto = regiao ?: todas,
+                            opcoes = listOf<Pair<String?, String>>(null to todas) + regioes.map { it to it },
+                            escolhida = regiao,
+                            onEscolher = { viewModel.escolherRegiao(it) }
+                        )
+                        val nota = stringResource(R.string.ordem_nota)
+                        val distancia = stringResource(R.string.ordem_distancia)
+                        Seletor(
+                            icone = Icons.Outlined.SwapVert,
+                            texto = when {
+                                aLocalizar -> stringResource(R.string.a_localizar)
+                                porDistancia -> distancia
+                                else -> nota
+                            },
+                            opcoes = listOf(false to nota, true to distancia),
+                            escolhida = porDistancia,
+                            onEscolher = { distanciaEscolhida ->
+                                when {
+                                    !distanciaEscolhida -> viewModel.ordenarPelaNota()
+                                    podeLocalizar(contexto) -> viewModel.ordenarPelaDistancia()
+                                    else -> pedirLocalizacao.launch(Manifest.permission.ACCESS_COARSE_LOCATION)
+                                }
+                            }
+                        )
+                    }
                     Text(
                         text = if (ranking == null) "" else if (praias.size == 1) stringResource(R.string.uma_praia) else stringResource(R.string.numero_praias, praias.size),
                         maxLines = 1,
                         style = MaterialTheme.typography.bodyMedium,
-                        color = cores.textoSecundario
+                        color = cores.textoSecundario,
+                        modifier = Modifier.padding(start = 8.dp)
                     )
                 }
             }
@@ -224,6 +282,8 @@ fun ListaPraiasScreen(
             item {
                 Text(
                     text = when {
+                        porDistancia ->
+                            stringResource(R.string.perfil_distancia, nomePerfil)
                         tipoDoPerfil == TIPO_PRAIA_MAR ->
                             stringResource(R.string.perfil_so_mar, nomePerfil)
                         tipoDoPerfil != null ->
@@ -302,8 +362,15 @@ private fun CampoPesquisa(valor: String, onMudar: (String) -> Unit) {
     )
 }
 
+/** Botão que abre uma lista de opções: serve para a região e para a ordem. */
 @Composable
-private fun SeletorRegiao(regiao: String?, onEscolher: (String?) -> Unit) {
+private fun <T> Seletor(
+    icone: ImageVector,
+    texto: String,
+    opcoes: List<Pair<T, String>>,
+    escolhida: T,
+    onEscolher: (T) -> Unit
+) {
     var aberto by remember { mutableStateOf(false) }
     val cores = BeachDay.cores
     val forma = RoundedCornerShape(50)
@@ -315,18 +382,18 @@ private fun SeletorRegiao(regiao: String?, onEscolher: (String?) -> Unit) {
                 .background(cores.cartao)
                 .border(1.dp, cores.linhaForte, forma)
                 .clickable(role = Role.DropdownList) { aberto = true }
-                .padding(horizontal = 14.dp, vertical = 9.dp),
+                .padding(horizontal = 12.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Icon(
-                Icons.Outlined.Place,
+                icone,
                 contentDescription = null,
                 tint = cores.textoSecundario,
                 modifier = Modifier.size(16.dp)
             )
             Text(
-                text = regiao ?: stringResource(R.string.todas_as_regioes),
+                text = texto,
                 style = MaterialTheme.typography.labelMedium,
                 color = cores.texto,
                 maxLines = 1
@@ -340,14 +407,14 @@ private fun SeletorRegiao(regiao: String?, onEscolher: (String?) -> Unit) {
         }
 
         DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
-            (listOf<String?>(null) + regioes).forEach { opcao ->
+            opcoes.forEach { (valor, nome) ->
                 DropdownMenuItem(
-                    text = { Text(opcao ?: stringResource(R.string.todas_as_regioes)) },
+                    text = { Text(nome) },
                     onClick = {
-                        onEscolher(opcao)
+                        onEscolher(valor)
                         aberto = false
                     },
-                    trailingIcon = if (opcao == regiao) {
+                    trailingIcon = if (valor == escolhida) {
                         { Icon(Icons.Outlined.Check, contentDescription = null) }
                     } else {
                         null

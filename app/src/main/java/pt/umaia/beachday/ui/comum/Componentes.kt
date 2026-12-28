@@ -77,6 +77,7 @@ import com.google.firebase.auth.GoogleAuthProvider
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 import pt.umaia.beachday.R
 import pt.umaia.beachday.data.conta.GestorContas
 import pt.umaia.beachday.data.conta.utilizadorAtual
@@ -454,6 +455,12 @@ fun CartaoRanking(
     aCarregar: Boolean = false
 ) {
     val tipo = if (item.praia.tipo == "fluvial") " · " + stringResource(R.string.fluvial) else ""
+    val km = item.distanciaKm?.roundToInt()
+    val inicio = when {
+        km == null -> "#$posicao"
+        km < 1 -> stringResource(R.string.menos_de_um_km)
+        else -> stringResource(R.string.distancia_km, km)
+    }
 
     Row(
         modifier = modifier
@@ -470,7 +477,7 @@ fun CartaoRanking(
             verticalArrangement = Arrangement.spacedBy(4.dp)
         ) {
             Text(
-                text = "#$posicao · ${item.praia.regiao}$tipo",
+                text = "$inicio · ${item.praia.regiao}$tipo",
                 style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.sp),
                 color = Color.White.copy(alpha = 0.85f)
             )

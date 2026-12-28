@@ -76,6 +76,15 @@
     <string name="pesquisar_praia">Pesquisar praia</string>
     <string name="limpar_pesquisa">Limpar pesquisa</string>
     <string name="todas_as_regioes">Todas as regiões</string>
+    <string name="praias_mais_proximas">Praias mais próximas</string>
+    <string name="ordem_nota">Nota</string>
+    <string name="ordem_distancia">Distância</string>
+    <string name="a_localizar">A localizar</string>
+    <string name="distancia_km">%1$d km</string>
+    <string name="menos_de_um_km">Menos de 1 km</string>
+    <string name="perfil_distancia">Perfil %1$s. Distâncias aproximadas, em linha reta.</string>
+    <string name="localizacao_recusada">Sem a tua localização, a lista fica ordenada pela nota. Podes autorizá-la nas definições do telemóvel.</string>
+    <string name="erro_localizacao">Não foi possível saber onde estás. Confirma se a localização do telemóvel está ligada.</string>
     <string name="uma_praia">1 praia</string>
     <string name="numero_praias">%1$s praias</string>
     <string name="tipo_mar">Mar</string>

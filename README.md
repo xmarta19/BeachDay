@@ -1,6 +1,6 @@
 # BeachDay
 
-App Android que ajuda a escolher a melhor praia para cada dia. Cada uma das 981 praias recebe uma nota de 0 a 10, calculada com as previsões do IPMA.
+App Android que ajuda a escolher a melhor praia para o teu dia. Cada uma das 981 praias recebe uma nota de 0 a 10, calculada com as previsões do IPMA.
 
 https://github.com/user-attachments/assets/8033204d-b89e-4891-904a-8b9beb1a1525
 
@@ -11,6 +11,7 @@ https://github.com/user-attachments/assets/8033204d-b89e-4891-904a-8b9beb1a1525
 ## Funcionalidades
 
 - **Ranking para 3 dias**, com pesquisa e filtros por região e tipo de praia.
+- **Ordenar por nota ou por distância**, com as praias mais próximas primeiro.
 - **Detalhe da praia:** condições, pontos perdidos em cada uma, avisos do IPMA, mapa e direções.
 - **Perfis:** cada pessoa define os seus limites e quanto pesa cada condição.
 - **Favoritas e histórico de visitas**, com nota e comentário.
@@ -89,7 +90,7 @@ Cada pessoa pode criar os seus perfis e editá-los quando quiser. Em cada condi�
 
 - **Limites da nota:** o mínimo é 0 e o máximo é 10, mesmo que se percam mais de 10 pontos.
 - **Praias fluviais:** a nota conta só com a temperatura do ar, a chuva e o vento, porque num rio não há previsão das ondas nem da água.
-- **Avisos do IPMA:** uma praia com aviso laranja ou vermelho nesse dia mostra "Aviso do IPMA" e aparece no fim da lista, mesmo que tenha boa nota. A nota não muda.
+- **Avisos do IPMA:** uma praia com aviso laranja ou vermelho nesse dia mostra "Aviso do IPMA" e aparece no fim da lista ordenada por nota, mesmo que tenha boa nota. A nota não muda.
 
 ## Dados
 
@@ -101,7 +102,7 @@ Cada praia usa a previsão do local do IPMA mais próximo, por isso praias vizin
 
 ## Privacidade
 
-A conta é opcional e a app não pede acesso à localização, aos contactos nem aos ficheiros.
+A conta é opcional e a app não pede acesso aos contactos nem aos ficheiros.
 
 | Dados | Como convidado | Com conta |
 |---|---|---|
@@ -109,25 +110,27 @@ A conta é opcional e a app não pede acesso à localização, aos contactos nem
 | Email (e nome e foto, com Google) | Não é pedido | No Firebase Authentication |
 | Password | Não é pedida | Gerida pelo Firebase. Também se pode guardar no gestor de passwords do telemóvel |
 
+- **Localização:** só é pedida ao ordenar por distância. É aproximada, e a app não a guarda nem a envia. Quem recusar continua a usar tudo o resto.
 - **Acesso:** as [regras do Firestore](firestore.rules) só deixam cada pessoa ler e alterar os seus próprios dados.
 - **Apagar:** a conta e a cópia na nuvem podem ser apagadas na app, no painel da conta.
 - **IPMA:** os pedidos de previsões não levam dados pessoais.
 
 ## Testes
 
-São 32 testes automáticos, que confirmam se algum erro passou despercebido:
+São 34 testes automáticos, que confirmam se algum erro passou despercebido:
 
 - **Nota:** cada condição tira os pontos certos, mesmo em cima do limite (por exemplo, com 24,9 °C já se perdem 2). Também se testam os perfis personalizados e o que acontece quando faltam os dados do mar.
 - **Avisos do IPMA:** só contam os laranja e vermelhos, na zona da praia e enquanto estão ativos. Essas praias vão para o fim da lista.
 - **Sincronização:** com dois telemóveis na mesma conta, um não apaga o que o outro guardou, e o que foi apagado não volta a aparecer.
 - **Base de dados:** ao atualizar a app, as favoritas, as visitas e os perfis continuam lá.
+- **Distância:** o cálculo dos quilómetros está certo e as praias mais próximas aparecem primeiro, sem mudar a nota.
 - **Vento e pesquisa:** a app sabe se o vento vem do mar ou de terra, e a pesquisa ignora acentos e maiúsculas.
 
 ### Correr os testes
 
 | Pasta | Testes | Precisa de emulador |
 |---|---|---|
-| [`app/src/test`](app/src/test/java/pt/umaia/beachday) | Nota, avisos, sincronização, vento e pesquisa | Não |
+| [`app/src/test`](app/src/test/java/pt/umaia/beachday) | Nota, avisos, sincronização, distância, vento e pesquisa | Não |
 | [`app/src/androidTest`](app/src/androidTest/java/pt/umaia/beachday) | Base de dados e envio para a nuvem | Sim |
 
 No Android Studio, clicar com o botão direito na pasta e escolher **Run Tests**.
@@ -137,6 +140,7 @@ No Android Studio, clicar com o botão direito na pasta e escolher **Run Tests**
 - O IPMA só tem previsão do mar para 3 dias. Se ela faltar, a nota usa só o tempo e a app avisa.
 - A previsão é a do local do IPMA mais próximo e não a da própria praia.
 - Nas visitas só se pode guardar uma nota e um comentário. Não dá para juntar fotos ou videos.
+- A distância é aproximada e em linha reta. Não conta com as estradas nem com o tempo de viagem.
 
 ## Autoria
 

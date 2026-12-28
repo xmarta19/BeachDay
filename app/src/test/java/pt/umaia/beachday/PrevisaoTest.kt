@@ -8,12 +8,15 @@ import org.junit.Test
 import pt.umaia.beachday.data.local.PerfilUtilizador
 import pt.umaia.beachday.data.local.Praia
 import pt.umaia.beachday.data.remote.AvisoIpma
+import pt.umaia.beachday.domain.Posicao
 import pt.umaia.beachday.domain.PraiaRanking
 import pt.umaia.beachday.domain.areaAvisoCosta
 import pt.umaia.beachday.domain.calcularNota
 import pt.umaia.beachday.domain.avisoAtivoEm
+import pt.umaia.beachday.domain.distanciaKm
 import pt.umaia.beachday.domain.marcarAvisos
 import pt.umaia.beachday.domain.numeroIpma
+import pt.umaia.beachday.domain.ordenarPorDistancia
 import pt.umaia.beachday.domain.orientacaoPraia
 import pt.umaia.beachday.domain.relacaoVento
 import pt.umaia.beachday.domain.textoPesquisa
@@ -193,6 +196,32 @@ class PrevisaoTest {
         assertEquals("MCS", area(32.7187, -17.1743, "Madeira")) // Calheta
         assertNull(area(33.06, -16.33, "Madeira")) // Porto Santo
         assertNull(area(37.74, -25.66, "Açores"))
+    }
+
+    // ---------- Distância ----------
+
+    @Test
+    fun distanciaEntreDoisPontos() {
+        val porto = Posicao(41.1496, -8.6109)
+        val lisboa = Posicao(38.7223, -9.1393)
+        assertEquals(274.0, distanciaKm(porto, lisboa), 2.0)
+        assertEquals(distanciaKm(porto, lisboa), distanciaKm(lisboa, porto), 0.001)
+        assertEquals(0.0, distanciaKm(porto, porto), 0.0)
+    }
+
+    @Test
+    fun ordenarPorDistanciaPoeAsMaisProximasPrimeiro() {
+        val longe = PraiaRanking(praia(id = 1).copy(latitude = 37.0), nota = 10)
+        val perto = PraiaRanking(praia(id = 2).copy(latitude = 41.1), nota = 3, avisoGrave = true)
+        val semNota = PraiaRanking(praia(id = 3).copy(latitude = 40.0), nota = null)
+
+        val lista = ordenarPorDistancia(listOf(longe, perto, semNota), Posicao(41.15, -8.6))
+
+        assertEquals(listOf(2, 3, 1), lista.map { it.praia.id })
+        // Só muda a ordem: a nota e o aviso continuam iguais
+        assertEquals(listOf(3, null, 10), lista.map { it.nota })
+        assertTrue(lista.first().avisoGrave)
+        assertEquals(5.6, lista.first().distanciaKm!!, 0.1)
     }
 
     // ---------- Dados do IPMA e pesquisa ----------

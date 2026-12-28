@@ -46,11 +46,14 @@ import pt.umaia.beachday.data.estadoRede
 import pt.umaia.beachday.data.local.AppDatabase
 import pt.umaia.beachday.data.local.PerfilUtilizador
 import pt.umaia.beachday.data.local.Praia
+import pt.umaia.beachday.data.posicaoAtual
 import pt.umaia.beachday.data.remote.AvisoIpma
 import pt.umaia.beachday.data.remote.IpmaApi
+import pt.umaia.beachday.domain.Posicao
 import pt.umaia.beachday.domain.PraiaRanking
 import pt.umaia.beachday.domain.VisitaComPraia
 import pt.umaia.beachday.domain.marcarAvisos
+import pt.umaia.beachday.domain.ordenarPorDistancia
 import retrofit2.HttpException
 
 private data class Pedido(
@@ -95,6 +98,13 @@ class PraiasViewModel(
     val regiao = estadoGuardado.getMutableStateFlow<String?>("regiao", null)
     val tipo = estadoGuardado.getMutableStateFlow("tipo", "Costeiras")
     val dia = estadoGuardado.getMutableStateFlow("dia", dias.value.first())
+
+    /** null = lista ordenada pela nota. Fica só na memória, para não guardar onde a pessoa está. */
+    val posicao = MutableStateFlow<Posicao?>(null)
+    val aLocalizar = MutableStateFlow(false)
+    val erroLocalizacao = MutableStateFlow<String?>(null)
+    private var localizacao: Job? = null
+
     val idPerfil = MutableStateFlow(preferencias.getInt("idPerfil", 0))
 
     // Quando se muda de conta, o perfil escolhido volta a "Apanhar sol":
@@ -150,8 +160,12 @@ class PraiasViewModel(
                 pedido.pesquisa, pedido.regiao, pedido.tipo,
                 pedido.dia, pedido.perfil
             ),
-            avisos
-        ) { lista, avisosAtuais -> marcarAvisos(lista, avisosAtuais, pedido.dia) }
+            avisos,
+            posicao
+        ) { lista, avisosAtuais, posicaoAtual ->
+            val comAvisos = marcarAvisos(lista, avisosAtuais, pedido.dia)
+            if (posicaoAtual == null) comAvisos else ordenarPorDistancia(comAvisos, posicaoAtual)
+        }
     }.onStart { praiasImportadas.await() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
@@ -337,6 +351,32 @@ class PraiasViewModel(
 
     fun escolherRegiao(novaRegiao: String?) {
         regiao.value = novaRegiao
+    }
+
+    fun ordenarPelaNota() {
+        localizacao?.cancel()
+        posicao.value = null
+        erroLocalizacao.value = null
+    }
+
+    /** O ecrã pede a autorização antes de chamar esta função. */
+    fun ordenarPelaDistancia() {
+        if (localizacao?.isActive == true) return
+        erroLocalizacao.value = null
+        aLocalizar.value = true
+        localizacao = viewModelScope.launch {
+            try {
+                val atual = posicaoAtual(getApplication())
+                posicao.value = atual
+                if (atual == null) erroLocalizacao.value = texto(R.string.erro_localizacao)
+            } finally {
+                aLocalizar.value = false
+            }
+        }
+    }
+
+    fun localizacaoRecusada() {
+        erroLocalizacao.value = texto(R.string.localizacao_recusada)
     }
 
     fun definirFavorita(id: Int, favorita: Boolean) {
