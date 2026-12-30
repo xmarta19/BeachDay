@@ -139,7 +139,7 @@ No Android Studio, clicar com o botão direito na pasta e escolher **Run Tests**
 
 - O IPMA só tem previsão do mar para 3 dias. Se ela faltar, a nota usa só o tempo e a app avisa.
 - A previsão é a do local do IPMA mais próximo e não a da própria praia.
-- Nas visitas só se pode guardar uma nota e um comentário. Não dá para juntar fotos ou videos.
+- Nas visitas só se pode guardar uma nota e um comentário. Não dá para juntar fotos ou vídeos.
 - A distância é aproximada e em linha reta. Não conta com as estradas nem com o tempo de viagem.
 
 ## Autoria
