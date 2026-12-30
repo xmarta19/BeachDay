@@ -79,8 +79,6 @@ data class PerfilUtilizador(
     val temperaturaMinima: Double = 25.0,
     val chuvaMaxima: Double = 15.0,
     val ventoMaximo: Int = 2,
-    // Já não é usado (era o "Quero ondas"). Fica só para não mudar a tabela.
-    val marMinimo: Double? = null,
     val marMaximo: Double = 1.5,
     val aguaMinima: Double = 20.0,
     // Pontos que a praia perde quando falha cada condição (0 a 10)

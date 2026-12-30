@@ -587,7 +587,7 @@ private fun EditorPerfil(
             }
             BotaoPrincipal(
                 texto = stringResource(R.string.guardar_perfil),
-                onClick = { onGuardar(perfil.copy(nome = perfil.nome.trim(), marMinimo = null)) },
+                onClick = { onGuardar(perfil.copy(nome = perfil.nome.trim())) },
                 ativo = perfil.nome.isNotBlank(),
                 modifier = Modifier
                     .fillMaxWidth()

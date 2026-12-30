@@ -15,7 +15,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         CacheMar::class,
         PerfilUtilizador::class
     ],
-    version = 6,
+    version = 7,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -77,6 +77,40 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        // Versão 7: sai a coluna marMinimo, que já não era usada. O SQLite dos Android mais
+        // antigos não apaga colunas, por isso a tabela é refeita com os mesmos perfis.
+        private val MIGRACAO_6_7 = object : Migration(6, 7) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE `PerfilNovo` (
+                        `id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL,
+                        `nome` TEXT NOT NULL,
+                        `temperaturaMinima` REAL NOT NULL,
+                        `chuvaMaxima` REAL NOT NULL,
+                        `ventoMaximo` INTEGER NOT NULL,
+                        `marMaximo` REAL NOT NULL,
+                        `aguaMinima` REAL NOT NULL,
+                        `pontosTemperatura` INTEGER NOT NULL DEFAULT 3,
+                        `pontosChuva` INTEGER NOT NULL DEFAULT 3,
+                        `pontosVento` INTEGER NOT NULL DEFAULT 3,
+                        `pontosMar` INTEGER NOT NULL DEFAULT 3,
+                        `pontosAgua` INTEGER NOT NULL DEFAULT 3,
+                        `tipoPraia` TEXT NOT NULL DEFAULT 'todas',
+                        `icone` TEXT NOT NULL DEFAULT 'ondas',
+                        `idNuvem` TEXT NOT NULL DEFAULT ''
+                    )
+                    """.trimIndent()
+                )
+                val colunas = "id, nome, temperaturaMinima, chuvaMaxima, ventoMaximo, marMaximo, " +
+                    "aguaMinima, pontosTemperatura, pontosChuva, pontosVento, pontosMar, " +
+                    "pontosAgua, tipoPraia, icone, idNuvem"
+                db.execSQL("INSERT INTO `PerfilNovo` ($colunas) SELECT $colunas FROM `PerfilUtilizador`")
+                db.execSQL("DROP TABLE `PerfilUtilizador`")
+                db.execSQL("ALTER TABLE `PerfilNovo` RENAME TO `PerfilUtilizador`")
+            }
+        }
+
         fun obter(context: Context): AppDatabase =
             instancia ?: synchronized(this) {
                 instancia ?: criar(context).also { instancia = it }
@@ -88,7 +122,9 @@ abstract class AppDatabase : RoomDatabase() {
                 AppDatabase::class.java,
                 "beachday.db"
             )
-                .addMigrations(MIGRACAO_1_2, MIGRACAO_2_4, MIGRACAO_4_5, MIGRACAO_5_6)
+                .addMigrations(
+                    MIGRACAO_1_2, MIGRACAO_2_4, MIGRACAO_4_5, MIGRACAO_5_6, MIGRACAO_6_7
+                )
                 .fallbackToDestructiveMigrationFrom(true, 3)
                 .build()
     }

@@ -16,12 +16,13 @@ import pt.umaia.beachday.data.local.AppDatabase
 import pt.umaia.beachday.data.local.AssociacaoIpma
 import pt.umaia.beachday.data.local.CacheMar
 import pt.umaia.beachday.data.local.CacheTempo
+import pt.umaia.beachday.data.local.PerfilUtilizador
 
-/** Quem já tinha a app (Room versão 5) não pode perder nada ao passar para a versão 6. */
+/** Quem já tinha a app (Room versão 5) não pode perder nada ao passar para a versão 7. */
 @RunWith(AndroidJUnit4::class)
 class MigracaoTest {
     @Test
-    fun da5Para6MantemOsDadosEDaUmIdACadaPerfil() = runBlocking {
+    fun da5Para7MantemOsDadosEDaUmIdACadaPerfil() = runBlocking {
         val contexto = InstrumentationRegistry.getInstrumentation().targetContext
         // Base de dados à parte, para não tocar na da app
         val isolado = object : android.content.ContextWrapper(contexto) {
@@ -41,7 +42,7 @@ class MigracaoTest {
                 "CREATE TABLE `PerfilUtilizador` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `nome` TEXT NOT NULL, `temperaturaMinima` REAL NOT NULL, `chuvaMaxima` REAL NOT NULL, `ventoMaximo` INTEGER NOT NULL, `marMinimo` REAL, `marMaximo` REAL NOT NULL, `aguaMinima` REAL NOT NULL, `pontosTemperatura` INTEGER NOT NULL DEFAULT 3, `pontosChuva` INTEGER NOT NULL DEFAULT 3, `pontosVento` INTEGER NOT NULL DEFAULT 3, `pontosMar` INTEGER NOT NULL DEFAULT 3, `pontosAgua` INTEGER NOT NULL DEFAULT 3, `tipoPraia` TEXT NOT NULL DEFAULT 'todas', `icone` TEXT NOT NULL DEFAULT 'ondas')",
                 "INSERT INTO Praia VALUES (1, 'Teste', 41.0, -8.6, 'Norte', 'costeira', NULL, 1, 1, 'STM', NULL, NULL, 1)",
                 "INSERT INTO Visita VALUES (1, 1, 1000, 5, 'Boa')",
-                "INSERT INTO PerfilUtilizador (nome, temperaturaMinima, chuvaMaxima, ventoMaximo, marMaximo, aguaMinima) VALUES ('Surf', 20, 15, 2, 3, 15), ('Família', 25, 15, 2, 1, 20)"
+                "INSERT INTO PerfilUtilizador (nome, temperaturaMinima, chuvaMaxima, ventoMaximo, marMaximo, aguaMinima, pontosMar, tipoPraia, icone) VALUES ('Surf', 18, 15, 2, 3, 14, 7, 'mar', 'ondas'), ('Família', 25, 20, 1, 1, 20, 4, 'todas', 'familia')"
             ).forEach { db.execSQL(it) }
             db.version = 5
         }
@@ -50,6 +51,16 @@ class MigracaoTest {
         try {
             val perfis = base.perfilDao().lista()
             assertEquals(listOf("Surf", "Família"), perfis.map { it.nome })
+            assertEquals(listOf(1, 2), perfis.map { it.id })
+            assertEquals(
+                PerfilUtilizador(
+                    id = 1, nome = "Surf", temperaturaMinima = 18.0, chuvaMaxima = 15.0,
+                    ventoMaximo = 2, marMaximo = 3.0, aguaMinima = 14.0, pontosMar = 7,
+                    tipoPraia = "mar", icone = "ondas", idNuvem = perfis[0].idNuvem
+                ),
+                perfis[0]
+            )
+            assertEquals("familia", perfis[1].icone)
             assertTrue(perfis.all { it.idNuvem.length == 32 })
             assertEquals(2, perfis.map { it.idNuvem }.toSet().size)
             assertEquals(listOf(1), base.praiaDao().idsFavoritas())

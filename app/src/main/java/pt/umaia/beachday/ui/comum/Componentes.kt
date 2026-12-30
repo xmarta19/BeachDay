@@ -1,7 +1,6 @@
 package pt.umaia.beachday.ui.comum
 
 import androidx.annotation.StringRes
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -41,7 +40,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -591,30 +589,6 @@ fun BotaoPrincipal(
                 overflow = TextOverflow.Ellipsis
             )
         }
-    }
-}
-
-@Composable
-fun BotaoSecundario(
-    texto: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    ativo: Boolean = true
-) {
-    val cores = BeachDay.cores
-
-    OutlinedButton(
-        onClick = onClick,
-        enabled = ativo,
-        shape = RoundedCornerShape(16.dp),
-        border = BorderStroke(1.dp, cores.linhaForte),
-        colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = cores.cartao,
-            contentColor = cores.texto
-        ),
-        modifier = modifier.height(48.dp)
-    ) {
-        Text(texto, style = MaterialTheme.typography.labelLarge)
     }
 }
 
